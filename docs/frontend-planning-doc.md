@@ -10,7 +10,7 @@ A private web UI for Filaments v2, used by one person (Ross). Filaments are capt
 
 ## Tech Stack
 - **Rendering:** Django templates (server-rendered), with HTMX for partial swaps
-- **Styling:** Tailwind CSS via the standalone CLI (no Node install)
+- **Styling:** Tailwind CSS v4 via the standalone CLI (no Node install), run by `django-tailwind-cli`
 - **Components:** Django `{% include %}` partials; each HTMX swap target is its own partial
 - **JS:** HTMX only; no frontend framework
 - **Markdown:** rendered server-side
@@ -25,7 +25,7 @@ The Filaments v1 design system carries over unchanged:
 - **Motion:** 150ms, minimal
 - **Primary reference:** Day One (desktop app layout and journal feel)
 
-Design tokens are defined in the Tailwind config so the whole UI draws from one source.
+Design tokens are defined in the Tailwind config so the whole UI draws from one source. The tokens and component styles are in `docs/design-system.md`.
 
 ## Interaction Philosophy
 - **Motion budget:** subtle polish only, at 150ms (fades on swaps, loading indicators)
@@ -73,12 +73,13 @@ Design tokens are defined in the Tailwind config so the whole UI draws from one 
 - **Priority areas:** form reliability (auto-save must never silently lose edits), then accessibility baseline, then mobile layout.
 
 ## Deferred Decisions
+_Settled: the Tailwind wrapper is `django-tailwind-cli` (roadmap step 12, 2026-11-29)._
+
 - Whether tags are editable in the web UI (title and body are), and the tag editing UI
 - Whether the web UI can create new filaments (the data model's `source: "web"` allows it), or capture stays Claude-only
 - Delete UX: confirmation step and access to soft-deleted filaments
 - Save-failure retry limits and what happens after repeated failures
 - Exact breakpoint for the single-column layout
-- Tailwind wrapper: `pytailwindcss` or `django-tailwind-cli`
 
 ## References
 - Vercel Web Interface Guidelines: https://vercel.com/design/guidelines

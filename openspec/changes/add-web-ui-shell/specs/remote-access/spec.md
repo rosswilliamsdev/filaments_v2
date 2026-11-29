@@ -1,0 +1,41 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Only the MCP endpoint and sign-in are public
+The `edge` service SHALL be the only service the tunnel reaches. It SHALL forward `/mcp` and `/.well-known/oauth-protected-resource` (and paths under it) to the MCP server; `/.well-known/oauth-authorization-server`, `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, `/accounts/login/`, `/accounts/logout/` and `/accounts/signed-in/` to Django; the web UI's home page `/` and its own static files under `/static/css/`, `/static/fonts/` and `/static/vendor/` to Django; and SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
+
+#### Scenario: API unreachable from outside
+- **WHEN** a request for `/api/filaments` or `/api/health` arrives through the edge
+- **THEN** the response is 404 and Django receives nothing
+
+#### Scenario: Admin and introspection unreachable
+- **WHEN** a request for `/admin/` or `/o/introspect/` arrives through the edge
+- **THEN** the response is 404
+
+#### Scenario: Sign-in reachable
+- **WHEN** a browser opens `/accounts/login/` through the edge
+- **THEN** it gets the login page
+
+#### Scenario: Discovery reachable
+- **WHEN** a client requests `/.well-known/oauth-authorization-server` through the edge
+- **THEN** it gets the authorization server metadata with issuer `https://myfilaments.dev`
+
+#### Scenario: Other static files unreachable
+- **WHEN** a request for `/static/admin/css/base.css` arrives through the edge
+- **THEN** the response is 404
+
+#### Scenario: Web UI reachable behind login
+- **WHEN** a signed-out browser opens `/` through the edge
+- **THEN** it is redirected to `/accounts/login/?next=/`, and the stylesheet under `/static/` that page links loads with status 200
+
+### Requirement: Django works behind the proxies
+Django SHALL always accept the Docker service name `web` as a host (the MCP container calls it). `FILAMENTS_PUBLIC_URL` SHALL be a bare origin (no path). A direct sign-in SHALL land on the web UI at `/`; `/accounts/signed-in/` SHALL redirect there. When `FILAMENTS_PUBLIC_URL` is an `https` URL, Django SHALL accept its host, trust it as a CSRF origin, treat requests forwarded with `X-Forwarded-Proto: https` as secure, and mark its session and CSRF cookies secure; for a plain `http` URL it SHALL NOT trust that header.
+
+#### Scenario: Sign in through the tunnel
+- **WHEN** you submit the login form at `https://myfilaments.dev/accounts/login/`
+- **THEN** the request passes host and CSRF checks and the session cookie is marked Secure
+
+#### Scenario: Old signed-in link
+- **WHEN** a signed-in browser opens `/accounts/signed-in/`
+- **THEN** it is redirected to `/`

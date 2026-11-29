@@ -1,0 +1,15 @@
+{% load static tailwind_cli %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Filaments{% endblock %}</title>
+  {% tailwind_css %}
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}min-h-dvh{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block header %}{% endblock %}
+{% block main %}{% endblock %}
+</body>
+</html>

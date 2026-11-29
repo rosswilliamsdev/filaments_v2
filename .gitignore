@@ -18,6 +18,10 @@ logs/
 
 # Django
 backend/staticfiles/
+# Tailwind: the downloaded CLI and the built stylesheet (built in the image)
+backend/.django_tailwind_cli/
+backend/ui/build/*
+!backend/ui/build/.gitkeep
 
 # Encrypted database backups (ops/backup.sh)
 /backups/

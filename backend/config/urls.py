@@ -13,4 +13,6 @@ urlpatterns = [
     path("accounts/signed-in/", SignedInView.as_view(), name="signed-in"),
     # /.well-known/oauth-authorization-server and /o/{authorize,token,revoke_token,introspect}/
     path("", include("accounts.oauth_urls")),
+    # The web UI (login required): the shell at /.
+    path("", include("ui.urls")),
 ]

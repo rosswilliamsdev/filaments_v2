@@ -1,0 +1,14 @@
+{% extends "ui/base.html" %}
+{% comment %}
+  The split pane. One column by default (feed first); side by side from `md:`.
+  `md` is a placeholder until roadmap step 16 settles the breakpoint.
+  Each pane is its own partial so steps 13-14 can swap them with HTMX.
+{% endcomment %}
+{% block body_class %}flex h-dvh flex-col{% endblock %}
+{% block header %}{% include "ui/partials/header.html" %}{% endblock %}
+{% block main %}
+<main class="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[380px_1fr]">
+  {% include "ui/partials/feed_pane.html" %}
+  {% include "ui/partials/detail_empty.html" %}
+</main>
+{% endblock %}

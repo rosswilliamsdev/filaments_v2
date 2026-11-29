@@ -97,12 +97,16 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.postgres",
     "oauth2_provider",
+    "django_tailwind_cli",
     "accounts",
     "filaments",
+    "ui",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the collected static files (the web UI's CSS, fonts and HTMX) from gunicorn.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -157,6 +161,29 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Only the Tailwind build output (gitignored; django-tailwind-cli writes into the first
+# entry). The web UI's own fonts and HTMX are found in ui/static by the app finder.
+STATICFILES_DIRS = [BASE_DIR / "ui" / "build"]
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Outside DEBUG: hashed, compressed names with far-future caching, from the manifest
+    # `collectstatic` writes when the image is built (plain names if it's missing).
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "ui.storage.StaticStorage"
+    },
+}
+# Also serve files straight from the finders, so pages are styled even where
+# `collectstatic` hasn't run (runserver with DEBUG off). The image serves STATIC_ROOT.
+WHITENOISE_USE_FINDERS = True
+
+# --- Web UI: Tailwind via django-tailwind-cli (standalone CLI, no Node) -------------
+# `manage.py tailwind build` downloads this pinned CLI into backend/.django_tailwind_cli/
+# and builds ui/tailwind/source.css (the design tokens) into ui/build/css/tailwind.css.
+TAILWIND_CLI_VERSION = "4.3.5"
+TAILWIND_CLI_SRC_CSS = "ui/tailwind/source.css"
+TAILWIND_CLI_DIST_CSS = "css/tailwind.css"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -176,9 +203,9 @@ SESSION_COOKIE_SECURE = _public["SESSION_COOKIE_SECURE"]
 CSRF_COOKIE_SECURE = _public["CSRF_COOKIE_SECURE"]
 
 LOGIN_URL = "/accounts/login/"
-# OAuth sign-ins return to Claude via `next`. A direct sign-in lands on a small
-# confirmation page, which the edge allows (the admin is never public).
-LOGIN_REDIRECT_URL = "/accounts/signed-in/"
+# OAuth sign-ins return to Claude via `next`. A direct sign-in opens the web UI.
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 OAUTH2_PROVIDER = {
     "SCOPES": {

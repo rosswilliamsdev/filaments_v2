@@ -23,6 +23,16 @@ def fast_password_hashing(settings):
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 
+@pytest.fixture(autouse=True)
+def plain_static_storage(settings):
+    # Outside DEBUG the manifest storage needs `collectstatic`'s manifest, which exists
+    # only in the built image. Tests resolve static files through the finders instead.
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
+
 @pytest.fixture
 def client(api_token):
     """Django test client that authenticates to the API with the test token."""

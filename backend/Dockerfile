@@ -24,5 +24,10 @@ COPY backend/ backend/
 RUN uv sync --frozen --no-dev --package filaments-backend --no-editable
 
 WORKDIR /app/backend
+
+# The web UI's stylesheet (downloads the pinned Tailwind CLI; no Node) and the collected,
+# hashed static files that WhiteNoise serves. Settings need these two values to import;
+# they are throwaway build-only placeholders, not kept in the image's environment.
+RUN DJANGO_SECRET_KEY=build-only-not-a-secret     FILAMENTS_API_TOKEN=build-only-placeholder-not-a-real-token     sh -c "python manage.py tailwind build && python manage.py collectstatic --noinput"  && rm -rf .django_tailwind_cli
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]

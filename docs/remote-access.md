@@ -11,6 +11,7 @@ any device. One-time setup; about 20 minutes. The code side is in `compose.yaml`
  cloudflared ──▶ edge (allowlist) ──▶ mcp    /mcp, /.well-known/oauth-protected-resource/mcp
                                    └─▶ web    sign-in + OAuth: /accounts/login/, /o/authorize|token|revoke_token/,
                                               /.well-known/oauth-authorization-server
+                                   └─▶ web    web UI (login required): /, /static/{css,fonts,vendor}/
                                    everything else (/api/, /admin/, /o/introspect/) → 404
 ```
 
@@ -43,6 +44,7 @@ Check the public surface locally before anything is online:
 docker compose --profile remote up -d --build
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/api/health   # 404
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/admin/       # 404
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://127.0.0.1:8080/   # 302 to /accounts/login/?next=/
 curl -s http://127.0.0.1:8080/.well-known/oauth-authorization-server | head -c 80; echo
 ```
 
@@ -75,6 +77,7 @@ Check from any device:
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" https://myfilaments.dev/api/health   # 404
 curl -s -o /dev/null -w "%{http_code}\n" https://myfilaments.dev/mcp          # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://myfilaments.dev/             # 302 (to sign-in)
 ```
 
 ## 3. In claude.ai: add the connector

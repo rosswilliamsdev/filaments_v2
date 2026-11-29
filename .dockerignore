@@ -8,3 +8,7 @@ logs
 **/.pytest_cache
 .ruff_cache
 *.md
+# Built inside the image instead (Tailwind CLI, stylesheet, collected static files)
+backend/.django_tailwind_cli
+backend/ui/build/css
+backend/staticfiles

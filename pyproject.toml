@@ -40,3 +40,8 @@ known-first-party = ["accounts", "api", "config", "filaments", "filaments_mcp", 
 DJANGO_SETTINGS_MODULE = "config.settings"
 pythonpath = ["backend", "backend/tests"]  # backend/tests: shared test helpers (oauth_helpers)
 testpaths = ["backend/tests", "mcp_server/tests", "schemas/tests"]
+filterwarnings = [
+    # WhiteNoise looks for collectstatic's output, which exists only in the built image;
+    # tests find static files through the finders instead.
+    "ignore:No directory at:UserWarning:django.core.handlers.base",
+]

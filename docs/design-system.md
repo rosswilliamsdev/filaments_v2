@@ -1,0 +1,271 @@
+# Design System — Filaments v2 Web UI
+
+> The visual language for the Phase 2 web UI (`docs/frontend-planning-doc.md`). The colour, type, spacing, radius, shadow and motion tokens come from Filaments v1 unchanged. What changed for v2: the UI is built with Django templates, HTMX and Tailwind (standalone CLI, no Node), the layout is a split pane on desktop, and the v1-only features (voice recording, document processing, Ask AI, linking) are gone. Where this file and the frontend planning doc disagree, the planning doc wins.
+
+## Table of Contents
+- [Overview](#overview)
+- [Color Tokens](#color-tokens)
+- [Typography](#typography)
+- [Spacing Scale](#spacing-scale)
+- [Border Radius](#border-radius)
+- [Shadows](#shadows)
+- [Layout & Breakpoints](#layout--breakpoints)
+- [Motion](#motion)
+- [Components](#components)
+- [Accessibility](#accessibility)
+- [Usage Notes](#usage-notes)
+- [Deferred Decisions](#deferred-decisions)
+
+## Overview
+
+Calm, warm, editorial. A personal notes archive that feels like a well-designed journal: content-forward, spacious, quiet. Day One (the desktop app) is the design reference. Light mode only.
+
+## Color Tokens
+
+All colours are defined once in the Tailwind theme (`backend/ui/tailwind/source.css`) and used through utility classes. Templates never hard-code hex values.
+
+### Brand
+| Token | Value | Usage |
+|---|---|---|
+| `brand-50` | `#faf8f6` | Subtle background tint, selected feed card |
+| `brand-100` | `#f3efe9` | Card hover, tag background |
+| `brand-200` | `#e6ddd3` | Borders, dividers |
+| `brand-300` | `#d4c5b5` | Inactive/muted elements (decorative only) |
+| `brand-400` | `#b8a48e` | Decorative only (fails contrast as text) |
+| `brand-500` | `#9c8368` | Icons, focus rings, large text only |
+| `brand-600` | `#7d6750` | Primary accent, links, interactive elements |
+| `brand-700` | `#5e4d3b` | Strong emphasis, tag text |
+| `brand-800` | `#3f3328` | Headings |
+| `brand-900` | `#231c16` | Primary text |
+
+### Neutral
+| Token | Value | Usage |
+|---|---|---|
+| `neutral-0` | `#ffffff` | Page background |
+| `neutral-50` | `#fafaf9` | Raised surface background |
+| `neutral-100` | `#f5f5f4` | Input backgrounds |
+| `neutral-200` | `#e7e5e4` | Borders, pane divider |
+| `neutral-300` | `#d6d3d1` | Disabled states |
+| `neutral-400` | `#a8a29e` | Disabled text (decorative only) |
+| `neutral-500` | `#78716c` | Secondary text, metadata, placeholders |
+| `neutral-600` | `#57534e` | Body text |
+| `neutral-700` | `#44403c` | Strong body text |
+| `neutral-800` | `#292524` | Headings |
+| `neutral-900` | `#1c1917` | Primary text |
+
+### Semantic
+| Token | Value | Usage |
+|---|---|---|
+| `error` | `#dc2626` | Error states ("Not saved, retrying"), destructive actions |
+| `error-light` | `#fef2f2` | Error background |
+| `success` | `#16a34a` | Success states ("Saved") |
+| `success-light` | `#f0fdf4` | Success background |
+| `warning` | `#d97706` | Warning states (icons and large text only) |
+| `warning-light` | `#fffbeb` | Warning background |
+| `info` | `#2563eb` | Info states |
+| `info-light` | `#eff6ff` | Info background |
+
+### Surface
+| Token | Value | Usage |
+|---|---|---|
+| `surface-page` | `#ffffff` | Page background, detail pane |
+| `surface-raised` | `#fafaf9` | Feed pane, cards |
+| `surface-overlay` | `#ffffff` | Dialogs |
+| `surface-input` | `#f5f5f4` | Input fields (search box, login form) |
+
+## Typography
+
+### Font Families
+Self-hosted `woff2` files served as static files (no third-party font requests).
+
+| Token | Family | Usage |
+|---|---|---|
+| `font-serif` | Lora | Headings, filament titles, the rendered Markdown body's headings |
+| `font-sans` | Inter | Body text, UI elements, labels |
+| `font-mono` | JetBrains Mono | Dates, metadata, code in Markdown |
+
+### Type Scale
+| Token | Size | Line Height | Weight | Font |
+|---|---|---|---|---|
+| `text-xs` | 12px | 16px | 400 | Inter |
+| `text-sm` | 14px | 20px | 400 | Inter |
+| `text-base` | 16px | 24px | 400 | Inter |
+| `text-lg` | 18px | 28px | 400 | Inter |
+| `text-xl` | 20px | 28px | 600 | Lora |
+| `text-2xl` | 24px | 32px | 600 | Lora |
+| `text-3xl` | 30px | 36px | 700 | Lora |
+
+Inputs use at least `text-base` (16px), so iOS Safari doesn't zoom in on focus.
+
+### Weight Tokens
+| Token | Value |
+|---|---|
+| `font-normal` | 400 |
+| `font-medium` | 500 |
+| `font-semibold` | 600 |
+| `font-bold` | 700 |
+
+## Spacing Scale
+
+4px base grid.
+
+| Token | Value |
+|---|---|
+| `spacing-0` | 0px |
+| `spacing-1` | 4px |
+| `spacing-2` | 8px |
+| `spacing-3` | 12px |
+| `spacing-4` | 16px |
+| `spacing-5` | 20px |
+| `spacing-6` | 24px |
+| `spacing-8` | 32px |
+| `spacing-10` | 40px |
+| `spacing-12` | 48px |
+| `spacing-16` | 64px |
+| `spacing-20` | 80px |
+
+## Border Radius
+
+| Token | Value | Usage |
+|---|---|---|
+| `radius-none` | 0px | — |
+| `radius-sm` | 4px | Small elements |
+| `radius-md` | 8px | Default: cards, inputs, buttons |
+| `radius-lg` | 12px | Dialogs |
+| `radius-xl` | 16px | — |
+| `radius-full` | 9999px | Tags, pills |
+
+## Shadows
+
+Minimal. Used sparingly for elevation, not decoration.
+
+| Token | Value | Usage |
+|---|---|---|
+| `shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Feed cards |
+| `shadow-md` | `0 4px 6px rgba(0,0,0,0.07)` | Feed card hover |
+| `shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Dialogs |
+
+## Layout & Breakpoints
+
+Desktop-first design, after Day One's desktop app:
+
+- **Split pane (desktop):** the feed on the left, the detail pane on the right, filling the viewport height. Each pane scrolls on its own. The feed is a fixed-width column (about 360–400px) on `surface-raised` with a 1px `neutral-200` divider; the detail pane takes the rest on `surface-page`.
+- **Header:** above both panes, full width (see Components).
+- **Reading width:** the detail pane's content is capped at `720px` and centred in the pane, so long Markdown bodies stay readable on wide screens.
+- **Small screens:** below the breakpoint the split pane collapses to a single column. The feed shows first; tapping a filament opens its detail, with a back link to the feed. The exact breakpoint is deferred (see below).
+
+**Writing the CSS:** Tailwind's breakpoint prefixes are `min-width`, so write the single-column layout as the unprefixed base and add the split pane at the breakpoint prefix. That keeps one layout per size without overrides.
+
+## Motion
+
+Minimal. Transitions only: no entrance animations, no bouncing.
+
+| Token | Value | Usage |
+|---|---|---|
+| `duration-fast` | 100ms | Hover states, toggles |
+| `duration-default` | 150ms | Most transitions, HTMX swap fades |
+| `duration-slow` | 250ms | Dialogs |
+| `easing-default` | `ease-in-out` | All transitions |
+
+HTMX hooks: `.htmx-swapping` / `.htmx-added` fade swapped content over `duration-default`; `.htmx-indicator` / `.htmx-request` show loading states. Respect `prefers-reduced-motion` by turning these transitions off.
+
+## Components
+
+Django templates and `{% include %}` partials; each HTMX swap target is its own partial. No component library and no JavaScript beyond HTMX.
+
+### Header
+- **Background:** `surface-page` with a 1px `neutral-200` bottom border
+- **Height:** 56px
+- **Content:** app title "Filaments" (Lora, `font-bold`) on the left; sign out on the right (Inter, `font-medium`, `text-sm`). Sign out is a POST form styled as a ghost button.
+- No tab bar or other navigation: the split pane is the whole app.
+
+### Feed pane
+- **Search box** pinned at the top of the pane (Input styles, full pane width, `type="search"`)
+- A list of feed cards, newest first, 20 per page; the last card loads the next page when revealed
+- **Loading:** a small spinner (`brand-500`) at the bottom while the next page loads
+- **Empty feed:** a short prompt to dictate a first filament to Claude (`neutral-500`, centred)
+- **No results:** "No filaments match", with a secondary button to clear the search
+
+### Feed card
+- **Background:** `surface-raised`; **border:** 1px `neutral-200`; **radius:** `radius-md`; **shadow:** `shadow-sm`, `shadow-md` on hover; **padding:** `spacing-4`
+- **Content:** title (Lora, `text-lg` or `text-xl`, `neutral-800`), a one- or two-line plain-text excerpt of the body (`neutral-600`, `text-sm`), the date (`font-mono`, `text-xs`, `neutral-500`), tags
+- **Selected:** `brand-50` background and a `brand-600` left border, plus `aria-current="true"`
+- The whole card is one link (to `/filaments/<id>`), so it's one tap target
+
+### Detail pane
+- **Title:** Lora, `text-3xl`, `neutral-800`
+- **Metadata row:** created and updated dates (`font-mono`, `text-xs`, `neutral-500`), tags
+- **Body:** Markdown rendered on the server. Body text Inter `text-base` (or `text-lg`) in `neutral-700`; headings Lora; links `brand-600`, underlined; inline code and code blocks JetBrains Mono on `neutral-100`; blockquotes with a `brand-200` left border
+- **Nothing selected:** a quiet placeholder ("Select a filament to read it") in `neutral-500`
+
+### Save indicator
+- Sits in the detail pane's metadata row, `text-xs`
+- **Saving…:** `neutral-500`
+- **Saved:** `success`
+- **Not saved, retrying:** `error` on `error-light`, with `role="status"` so screen readers hear it
+- Never disappears while edits are unsaved
+
+### In-place editing fields
+- Title and body read as plain text until focused: no visible border at rest, a 1px `brand-500` border and focus ring on focus
+- Body textarea grows with its content (CSS `field-sizing: content` where the browser supports it; a minimum of 3 rows otherwise). No custom JavaScript.
+- Same type styles as the read view, so focusing a field doesn't make the text jump
+
+### Button
+- **Variants:** primary (`brand-600` bg, white text), secondary (`brand-100` bg, `brand-700` text), ghost (transparent bg, `brand-600` text), destructive (`error` bg, white text)
+- **Sizes:** sm (h-8, `text-sm`), md (h-10, `text-base`), lg (h-12, `text-lg`). In the single-column layout every button is at least 44px tall.
+- **States:** hover (darken one step, `duration-fast`), active (darken 15%), disabled (`neutral-300` bg, `neutral-500` text, no pointer events), focus-visible ring
+- **Radius:** `radius-md`; **font:** Inter, `font-medium`
+
+### Input
+- **Background:** `surface-input`; **border:** 1px `neutral-200`, on focus 1px `brand-500` plus focus ring
+- **Radius:** `radius-md`; **font:** Inter `text-base`; **placeholder:** `neutral-500`
+- **States:** default, focus, error (`error` border + `error-light` bg, message below in `error`), disabled (`neutral-100` bg)
+- Used by the search box and the login form
+
+### Tag
+- `brand-100` bg, `brand-700` text, `radius-full`, `text-xs`, `font-medium`, padding `spacing-1` × `spacing-2`
+- A tag is a link that filters the feed to that tag. In the single-column layout its tap area is padded out to 44px without changing how it looks.
+
+### Login page
+- A centred single card (max width ~360px) on `surface-page`: the title "Sign in to Filaments" (Lora `text-2xl`), the username and password inputs, a full-width primary button (lg)
+- Errors in `error` above the form with `role="alert"`
+- The same page serves Claude's OAuth sign-in on the phone, so it must work at phone width with no header
+
+### Dialog
+- Only if the delete UX needs one (deferred). Native `<dialog>`.
+- **Overlay:** `neutral-900` at 40% opacity; **background:** `surface-overlay`; **radius:** `radius-lg`; **shadow:** `shadow-lg`; **max width:** 480px; **padding:** `spacing-6`
+- **Header:** Lora `text-xl`; **actions:** right-aligned, primary + secondary buttons
+
+## Accessibility
+
+WCAG AA, per the frontend planning doc.
+
+- **Text contrast (4.5:1 on white):** `neutral-500` (4.8:1) and darker, `brand-600` (5.3:1) and darker are safe for normal text. `brand-500` (3.6:1) and `warning` pass only for large text and icons. `brand-400`, `brand-300`, `neutral-400` and `neutral-300` fail and are never used for text that must be read.
+- **v1 deviation:** v1 used `neutral-400` / `brand-400` for placeholder text and `neutral-400` for disabled text. Both fail AA, so v2 uses `neutral-500` instead. The token values themselves are unchanged.
+- **Focus:** every interactive element has a visible `:focus-visible` ring: 2px `brand-500`, 2px offset (3:1 against the page)
+- **Tap targets:** 44px minimum in the single-column layout
+- **Semantics:** `<header>`, `<main>`, the feed as a `<nav>` or list with an accessible name, the detail as an `<article>`; HTMX regions that update announce changes with `aria-live="polite"` where it helps (save indicator, result counts)
+
+## Usage Notes
+
+### Styling approach
+- Tailwind v4 via the standalone CLI, run by `django-tailwind-cli`. All tokens live in the `@theme` block of `backend/ui/tailwind/source.css`; the built CSS is a static file
+- No component library. Small partials composed in templates
+- Light only: no `dark:` variants and no `prefers-color-scheme` styles
+
+### Design language
+- Day One: clean, spacious, content-forward, editorial
+
+### Anti-patterns
+- No gradients, glassmorphism or heavy decoration
+- No dark mode
+- No skeleton loaders; a small spinner or the save indicator instead
+- No dense tables or dashboard layouts: this is a journal, not an admin panel
+
+## Deferred Decisions
+
+These are open in `docs/frontend-planning-doc.md` and affect this design; settle them in the roadmap step that needs them, not here:
+- Exact breakpoint for the single-column layout (step 16)
+- Tag editing UI, if tags become editable (step 15)
+- Delete UX, and so whether the Dialog is needed (step 15)
+- Whether the web UI can create filaments, and so a "new filament" button (step 15)

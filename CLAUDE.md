@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project status
 
-Roadmap steps 1–9 are in place: Docker Compose scaffolding with `GET /api/health`, the `Filament`/`Tag` models, the shared `schemas` package, create/get/update/delete plus list/search under `/api/filaments`, and `/api/tags`, all behind a service bearer token, the stdio MCP server with six tools, the OAuth authorization server (django-oauth-toolkit) with its login page, and remote access: MCP over Streamable HTTP with OAuth introspection, a Caddy edge allowlist and a Cloudflare Tunnel at `https://myfilaments.dev` (setup: `docs/remote-access.md`). Step 10 adds nightly age-encrypted backups to a cloud drive (rclone) and the 30-day soft-delete purge (`ops/`, runbook `docs/backups.md`). Step 11, Phase 1 acceptance, is done: always-on host setup and the uptime monitor (`docs/always-on.md`), the phone dictation checks and the 7-day log (`docs/acceptance.md`). No code. Next is Phase 2, starting with step 12 (web UI shell + login) — check `docs/roadmap.md` before assuming a module exists.
+Roadmap steps 1–9 are in place: Docker Compose scaffolding with `GET /api/health`, the `Filament`/`Tag` models, the shared `schemas` package, create/get/update/delete plus list/search under `/api/filaments`, and `/api/tags`, all behind a service bearer token, the stdio MCP server with six tools, the OAuth authorization server (django-oauth-toolkit) with its login page, and remote access: MCP over Streamable HTTP with OAuth introspection, a Caddy edge allowlist and a Cloudflare Tunnel at `https://myfilaments.dev` (setup: `docs/remote-access.md`). Step 10 adds nightly age-encrypted backups to a cloud drive (rclone) and the 30-day soft-delete purge (`ops/`, runbook `docs/backups.md`). Step 11, Phase 1 acceptance, is done: always-on host setup and the uptime monitor (`docs/always-on.md`), the phone dictation checks and the 7-day log (`docs/acceptance.md`). No code. Phase 2 has started: step 12 adds the web UI shell at `/` (app `ui/`, session login, Tailwind v4 via `django-tailwind-cli`, vendored HTMX and fonts, WhiteNoise for static files; tokens in `docs/design-system.md`). Next is step 13 (feed) — check `docs/roadmap.md` before assuming a module exists.
 
 Source of truth, in priority order:
 1. `docs/PRD.md` — scope, goals, non-goals, phasing
@@ -20,11 +20,11 @@ A uv workspace with one lockfile (`uv.lock`). Python 3.13.
 
 ```
 pyproject.toml     # workspace root: dev deps, Ruff and pytest config
-backend/           # filaments-backend: Django project (config/), Ninja API (api/), models + write logic (filaments/services.py) + read/search logic (filaments/queries.py), OAuth clients + login lockout (accounts/), tests/
+backend/           # filaments-backend: Django project (config/), Ninja API (api/), models + write logic (filaments/services.py) + read/search logic (filaments/queries.py), OAuth clients + login lockout (accounts/), web UI pages + design tokens (ui/: templates, tailwind/source.css, static/ for fonts + HTMX, build/ for the built CSS), tests/
 schemas/           # filaments-schemas: shared Pydantic models, import name `schemas`. No Django imports.
 mcp_server/        # filaments-mcp: FastMCP server, import `filaments_mcp`. HTTP client to the API; no Django.
 ops/               # host-side bash scripts: backup.sh, restore.sh, filaments.cron (not in any image; on Windows they run in WSL Ubuntu)
-edge/Caddyfile     # the public allowlist: what the tunnel can reach (everything else 404)
+edge/Caddyfile     # the public allowlist: what the tunnel can reach (everything else 404); each new web UI path is added here
 compose.yaml       # db + web by default; profile `remote` adds mcp + edge (127.0.0.1:8080); `public` adds cloudflared
 ```
 
@@ -41,6 +41,8 @@ docker compose up -d db                          # db only, for local dev and te
 docker compose --profile remote up -d --build    # + mcp and edge: test the public surface at http://127.0.0.1:8080
 docker compose --profile public up -d --build    # + cloudflared: the laptop, online at https://myfilaments.dev
 uv run --env-file .env backend/manage.py runserver   # dev server with autoreload (needs db up)
+uv run --env-file .env backend/manage.py tailwind runserver   # same, plus rebuild the CSS on save (web UI work)
+uv run --env-file .env backend/manage.py tailwind build       # build ui/build/css/tailwind.css once (gitignored; the image builds its own)
 uv run --env-file .env backend/manage.py migrate
 uv run --env-file .env pytest                    # tests run against the Compose Postgres (needs db up)
 docker compose exec web python manage.py createsuperuser      # your account (OAuth sign-in, admin)
@@ -67,7 +69,7 @@ If another Postgres already holds port 5432 on the host, set `POSTGRES_PORT` in 
 
 `FILAMENTS_API_TOKEN` (required, 32+ characters) is the bearer token for every API route except `/api/health`; generate it with `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`. `FILAMENTS_PUBLIC_URL` (default `http://127.0.0.1:8000`) is the OAuth issuer: the public base URL Claude signs in to (the tunnel URL in step 9). OAuth endpoints: `/.well-known/oauth-authorization-server`, `/o/{authorize,token,revoke_token,introspect}/`, login at `/accounts/login/`. OAuth tokens never work on `/api/`.
 
-**Remote access** (`docs/remote-access.md`): `python -m filaments_mcp --http` needs `FILAMENTS_PUBLIC_URL` (`https://`; plain http only with `FILAMENTS_ALLOW_INSECURE_PUBLIC_URL=true`, never on the laptop) and `FILAMENTS_INTROSPECTION_CLIENT_ID`/`_SECRET` (`FILAMENTS_INTROSPECTION_URL` defaults to `http://web:8000/o/introspect/`). Every MCP request is checked by introspection (scope `notes`, `aud` = `<public>/mcp`, no cache). `edge/Caddyfile` is the firewall: changing it changes what the internet can reach, so curl-test blocked paths (`/api/`, `/admin/`, `/o/introspect/` → 404) after any edit. The tunnel token is `CLOUDFLARE_TUNNEL_TOKEN`.
+**Remote access** (`docs/remote-access.md`): `python -m filaments_mcp --http` needs `FILAMENTS_PUBLIC_URL` (`https://`; plain http only with `FILAMENTS_ALLOW_INSECURE_PUBLIC_URL=true`, never on the laptop) and `FILAMENTS_INTROSPECTION_CLIENT_ID`/`_SECRET` (`FILAMENTS_INTROSPECTION_URL` defaults to `http://web:8000/o/introspect/`). Every MCP request is checked by introspection (scope `notes`, `aud` = `<public>/mcp`, no cache). `edge/Caddyfile` is the firewall: changing it changes what the internet can reach, so curl-test blocked paths (`/api/`, `/admin/`, `/o/introspect/` → 404) after any edit. The web UI is public only at `/` and `/static/{css,fonts,vendor}/`; every UI page needs a session (`LoginRequiredMixin`), and a direct sign-in lands on `/`. The tunnel token is `CLOUDFLARE_TUNNEL_TOKEN`.
 
 **Always on** (`docs/always-on.md`): the Windows server PC never sleeps and stays signed in (locked), because Docker Desktop only runs inside a signed-in session; after update restarts Windows signs back in by itself. Docker Desktop starts at sign-in and `restart: unless-stopped` brings the stack back, so `docker compose down`/`stop` keeps it down across restarts (start it again with `--profile public up -d`). An external uptime monitor checks `https://myfilaments.dev/.well-known/oauth-protected-resource/mcp` (public, no login, answered by `mcp`); keep that path public.
 
@@ -94,7 +96,7 @@ Claude (dictation, phone) → custom connector, HTTPS + OAuth → Cloudflare Tun
 - Django 5.2 LTS + Django Ninja, PostgreSQL with `django.contrib.postgres` full-text search
 - MCP server: FastMCP 4 (gofastmcp.com), built on the official MCP SDK (`fastmcp>=4.2,<5`; the official SDK's own copy is now called `MCPServer`), Streamable HTTP; stdio entry point for local dev only
 - Auth: django-oauth-toolkit (Claude → MCP), service bearer token from `.env` (MCP → API), Django session login (web UI)
-- Phase 2 UI: Django templates + HTMX + Tailwind (standalone CLI, no Node)
+- Phase 2 UI: Django templates + HTMX (vendored, no CDN) + Tailwind v4 (standalone CLI via `django-tailwind-cli`, no Node); static files served by WhiteNoise
 - Docker Compose services: `web`, `db`, `mcp`, `cloudflared`; runs on a home Windows 11 PC (Docker Desktop; host scripts in WSL Ubuntu)
 - Tests: pytest-django
 

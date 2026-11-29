@@ -1,0 +1,10 @@
+<section id="feed-pane" aria-label="Filaments" class="flex min-h-0 flex-col border-neutral-200 bg-surface-raised md:border-r">
+  <div class="p-4">
+    <label for="feed-search" class="sr-only">Search filaments</label>
+    {# Wired up in step 13 (300ms debounced search). #}
+    <input id="feed-search" type="search" name="q" class="input" placeholder="Search filaments" disabled>
+  </div>
+  <div id="feed" class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+    <p class="mt-8 text-center text-neutral-500">No filaments yet. Dictate one to Claude and it will show up here.</p>
+  </div>
+</section>

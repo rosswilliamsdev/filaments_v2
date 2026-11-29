@@ -151,7 +151,7 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 - Django session login, base template, Tailwind standalone CLI with the v1 design tokens (warm neutrals, Lora/Inter/JetBrains Mono, 8px radius)
 - HTMX loaded; split-pane layout skeleton
 - Route the web UI through the tunnel behind login
-- **Deferred decision to settle here:** `pytailwindcss` vs. `django-tailwind-cli`
+- ~~Deferred decision~~ settled: **`django-tailwind-cli`** with Tailwind v4 (tokens and components in `docs/design-system.md`)
 
 ### 13. Feed: list, infinite scroll, search
 - Newest first, 20 per page, the next page loads when the last card scrolls into view (`hx-trigger="revealed"`)

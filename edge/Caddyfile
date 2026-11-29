@@ -1,5 +1,5 @@
-# The only thing the Cloudflare tunnel reaches. An allowlist: Claude's MCP endpoint and
-# the sign-in pages get through; everything else, including /api/, /admin/ and
+# The only thing the Cloudflare tunnel reaches. An allowlist: Claude's MCP endpoint, the
+# sign-in pages and the web UI get through; everything else, including /api/, /admin/ and
 # /o/introspect/, is answered here with 404 and never reaches a backend.
 # Changing this file changes what the internet can touch: keep it small and test it
 # (see CLAUDE.md, "Remote access").
@@ -23,6 +23,14 @@
 	# OAuth discovery, sign-in and token exchange. Not /o/introspect/ (internal only).
 	@oauth path /.well-known/oauth-authorization-server /o/authorize/ /o/token/ /o/revoke_token/ /accounts/login/ /accounts/logout/ /accounts/signed-in/
 	handle @oauth {
+		reverse_proxy web:8000
+	}
+
+	# The web UI (every page needs a session; Django redirects to sign-in) and only its own
+	# static files: not /static/admin/ or the API docs' assets. Each new web UI path is
+	# added here deliberately, never a catch-all.
+	@webui path / /static/css/* /static/fonts/* /static/vendor/*
+	handle @webui {
 		reverse_proxy web:8000
 	}
 
