@@ -31,8 +31,9 @@ env_get() {
         value=${!key}
     elif [ -f .env ]; then
         value=$(grep -E "^${key}=" .env | tail -n 1 | cut -d= -f2- | tr -d '\r') || true
-        value=${value#\"}
-        value=${value%\"}
+        case $value in
+        \"*\" | \'*\') value=${value:1:${#value}-2} ;;
+        esac
     fi
     echo "$value"
 }
@@ -76,8 +77,13 @@ done
 WORK=$(mktemp -d)
 chmod 700 "$WORK"
 CONTAINER=""
+RUNNING="" # web/mcp services stopped for a real recovery; restarted however we exit
 cleanup() {
     rm -rf "$WORK"
+    if [ -n "$RUNNING" ]; then
+        # shellcheck disable=SC2086 # word-splitting the service list is intended
+        docker compose --profile public start $RUNNING || true
+    fi
     if [ -n "$CONTAINER" ] && [ "$KEEP" = false ]; then
         docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
     fi
@@ -135,15 +141,20 @@ if [ "$INTO_COMPOSE" = true ]; then
         # shellcheck disable=SC2086 # word-splitting the service list is intended
         docker compose --profile public stop $RUNNING
     fi
-    status=0
-    docker compose exec -T db sh -c \
-        'pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-        <"$DUMP" || status=$?
-    if [ -n "$RUNNING" ]; then
-        # shellcheck disable=SC2086
-        docker compose --profile public start $RUNNING
-    fi
-    [ "$status" -eq 0 ] || die "pg_restore failed (exit $status); see the output above"
+    # Turn the whole dump into SQL first. Piping pg_restore straight into psql is not
+    # safe: a dump that breaks halfway just ends the stream early, and psql commits the
+    # half it got.
+    SQL="$WORK/restore.sql"
+    docker compose exec -T db pg_restore --no-owner --no-privileges -f - <"$DUMP" >"$SQL" ||
+        die "could not read $NAME (damaged backup?); the database is unchanged"
+    # One transaction: empty the public schema (so tables from newer migrations can't
+    # survive next to an older backup), then replay the dump. Any error rolls all of it
+    # back and leaves the database as it was.
+    { echo "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+      cat "$SQL"; } |
+        docker compose exec -T db sh -c \
+            'psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null' ||
+        die "restore failed and was rolled back; the database is unchanged"
     report "$(docker compose exec -T db sh -c 'psql -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$0"' "$counts_sql")"
     exit 0
 fi

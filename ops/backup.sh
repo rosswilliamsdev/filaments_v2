@@ -3,6 +3,7 @@
 #
 #   pg_dump (inside the db container) -> verify with pg_restore --list -> age-encrypt
 #   -> backups/filaments-<UTC>.dump.age -> rclone upload + size check -> prune old copies
+#   -> with --purge (the nightly cron): the 30-day soft-delete purge, only after all that
 #
 # Settings come from .env (read literally, never sourced); an exported variable of the
 # same name wins, which is handy for one-off runs. Exits non-zero on any failure, with
@@ -16,6 +17,16 @@ cd "$(dirname "$0")/.."
 mkdir -p logs backups
 LOG=logs/backup.log
 SOFT_DELETE_DAYS=30 # keep in step with filaments.services.PURGE_AFTER_DAYS
+
+PURGE=false
+case ${1-} in
+"") ;;
+--purge) PURGE=true ;;
+*)
+    echo "usage: ops/backup.sh [--purge]" >&2
+    exit 2
+    ;;
+esac
 
 log() {
     local line
@@ -31,8 +42,10 @@ env_get() {
         value=${!key}
     elif [ -f .env ]; then
         value=$(grep -E "^${key}=" .env | tail -n 1 | cut -d= -f2- | tr -d '\r') || true
-        value=${value#\"}
-        value=${value%\"}
+        # Matching surrounding quotes, as Compose reads them.
+        case $value in
+        \"*\" | \'*\') value=${value:1:${#value}-2} ;;
+        esac
     fi
     echo "${value:-$default}"
 }
@@ -49,9 +62,14 @@ remote_join() {
 TMP=""
 HEALTHCHECK_URL=""
 STATUS="failed"
+LOGGED_FAILURE=false
 
 on_exit() {
     local code=$?
+    # A command outside `|| fail` stopped the script through `set -e`: still log it.
+    if [ "$code" -ne 0 ] && [ "$LOGGED_FAILURE" = false ]; then
+        log "FAILED: unexpected error (exit $code)"
+    fi
     if [ -n "$TMP" ]; then rm -rf "$TMP"; fi
     rm -f backups/*.partial
     if [ -n "$HEALTHCHECK_URL" ]; then
@@ -65,6 +83,7 @@ on_exit() {
 trap on_exit EXIT
 
 fail() {
+    LOGGED_FAILURE=true
     log "FAILED: $*"
     exit 1
 }
@@ -118,9 +137,23 @@ REMOTE_SIZE=$(rclone lsf --files-only --format s --include "$NAME" "$REMOTE") ||
     fail "upload check failed: remote size '${REMOTE_SIZE}' != local $SIZE; pruned nothing"
 
 # --- Prune (only after a good upload; the new file is younger than either limit) --
-rclone delete --max-depth 1 --min-age "${KEEP_DAYS}d" --include 'filaments-*.dump.age' "$REMOTE" ||
+# --drive-use-trash=false: on Google Drive, delete for real instead of filling the trash
+# (other backends ignore the flag).
+rclone delete --drive-use-trash=false --max-depth 1 --min-age "${KEEP_DAYS}d" \
+    --include 'filaments-*.dump.age' "$REMOTE" ||
     fail "uploaded $NAME, but pruning the remote failed"
-find backups -maxdepth 1 -name 'filaments-*.dump.age' -mtime "+$LOCAL_KEEP_DAYS" -delete
+# -mmin, not -mtime: -mtime +7 rounds down to whole days and keeps files until day 8.
+find backups -maxdepth 1 -name 'filaments-*.dump.age' -mmin "+$((LOCAL_KEEP_DAYS * 1440))" -delete ||
+    fail "uploaded $NAME, but pruning backups/ failed"
+log "ok $NAME $SIZE bytes"
+
+# --- Purge (nightly) -----------------------------------------------------------
+# Only reached after a verified upload, so nothing is deleted for good without a fresh
+# backup. Runs before the healthcheck ping, so a failing purge is reported too.
+if [ "$PURGE" = true ]; then
+    PURGED=$(docker compose exec -T web python manage.py purge_deleted_filaments </dev/null 2>&1) ||
+        fail "backup ok, but the purge failed: $(echo "$PURGED" | tail -n 1)"
+    log "$PURGED"
+fi
 
 STATUS="ok"
-log "ok $NAME $SIZE bytes"

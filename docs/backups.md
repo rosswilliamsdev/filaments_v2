@@ -8,7 +8,7 @@ working, and how to restore. The code is in `ops/`.
 ```
  laptop, 03:00 ── ops/backup.sh ──▶ pg_dump ─▶ check ─▶ age (public key) ─▶ backups/  (7 days)
                                                                    └─ rclone ─▶ cloud drive (35 days)
-               └─ only if that worked: manage.py purge_deleted_filaments  (deleted > 30 days ago)
+               └─ --purge, only if that worked: purge_deleted_filaments  (deleted > 30 days ago)
 
  Mac ── ops/restore.sh -i key.txt ──▶ newest backup ─▶ decrypt ─▶ throwaway Postgres ─▶ counts
 ```
@@ -59,7 +59,7 @@ BACKUP_LOCAL_KEEP_DAYS=7
 BACKUP_HEALTHCHECK_URL=             # optional, see §3
 ```
 
-Run one backup by hand:
+Run one backup by hand (without `--purge`, which only the nightly cron passes):
 
 ```bash
 ops/backup.sh && tail -n 1 logs/backup.log      # … backup: ok filaments-…dump.age 74798 bytes
@@ -77,7 +77,12 @@ there:
 crontab -l
 ```
 
-Cron uses the laptop's local time (`timedatectl` shows it).
+Cron uses the laptop's local time (`timedatectl` shows it). The cron line runs
+`ops/backup.sh --purge`: the purge runs inside the backup script, after a verified upload
+and before the healthcheck ping, so a failing purge shows up as a failed night.
+
+Old backups are deleted for real, not moved to the cloud drive's trash, so 35 days of
+retention is 35 days of storage.
 
 ## 2. Check that it really works: the restore drill
 
@@ -88,9 +93,10 @@ can get at the private key):
 cd ~/path/to/filaments_v2
 rclone config          # the same cloud drive remote, named the same as on the laptop
 # .env on the Mac: BACKUP_RCLONE_REMOTE=gdrive:filaments-backups
-pbpaste > /tmp/filaments-key.txt   # after copying the secure note's contents
-ops/restore.sh -i /tmp/filaments-key.txt
-rm /tmp/filaments-key.txt
+KEY=$(mktemp)                      # private to you (mode 600)
+pbpaste > "$KEY"                   # after copying the secure note's contents
+ops/restore.sh -i "$KEY"
+rm "$KEY"
 ```
 
 The drill downloads the newest backup, decrypts it, and restores it into a temporary Postgres
@@ -109,7 +115,8 @@ Pass a backup name to restore an older one:
 ## 3. Noticing failures
 
 - `logs/backup.log` on the laptop gets a line every night: `ok …` or `FAILED: <reason>`.
-  The purge result (`Purged N filaments`) follows each successful backup.
+  The purge result (`Purged N filaments`) follows each successful backup. A failing purge
+  is logged as `FAILED: backup ok, but the purge failed: …` and counts as a failed night.
 - The laptop has no email, so a failing backup is silent unless you look. To be told
   instead, create a free check at **healthchecks.io** (period 1 day, grace 2 hours), put its
   ping URL in `BACKUP_HEALTHCHECK_URL`, and it emails you when a night fails *or* never runs
@@ -139,14 +146,17 @@ repo and `.env` (see `docs/remote-access.md`), then:
 
 ```bash
 docker compose up -d db
-pbpaste > /tmp/filaments-key.txt
-ops/restore.sh -i /tmp/filaments-key.txt --into-compose-db   # type the database name to confirm
-rm /tmp/filaments-key.txt
+KEY=$(mktemp)                      # private to you (mode 600)
+cat > "$KEY"                       # paste the secure note's contents, then Ctrl-D (pbpaste > "$KEY" on a Mac)
+ops/restore.sh -i "$KEY" --into-compose-db   # type the database name to confirm
+rm "$KEY"
 docker compose --profile public up -d --build
 ```
 
 `--into-compose-db` stops `web` and `mcp` while it replaces everything in the Compose
-database, then starts them again. Your account and Claude's OAuth client come back with the
+database, then starts them again (also if the restore fails or you press Ctrl-C). The
+replacement is one transaction: the database is emptied and refilled from the backup, and
+if anything goes wrong (a damaged backup, a SQL error) nothing changes. Your account and Claude's OAuth client come back with the
 data, so the claude.ai connector keeps working, but Claude may need to sign in again.
 
 ## Manual purge

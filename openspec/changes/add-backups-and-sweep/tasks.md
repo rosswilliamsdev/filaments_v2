@@ -1,6 +1,6 @@
 ## 1. Soft-delete sweep
 
-- [ ] 1.1 Add `purge_deleted_filaments(*, now=None, days=30, dry_run=False) -> int` to `backend/filaments/services.py`: strict cutoff, `all_objects`, one transaction, tags untouched
+- [x] 1.1 Add `purge_deleted_filaments(*, now=None, days=30, dry_run=False) -> int` to `backend/filaments/services.py`: strict cutoff, `all_objects`, one transaction, tags untouched
 - [x] 1.2 Add the `purge_deleted_filaments` management command (`--dry-run`; prints "Purged N filament(s)" / "Would purge N filament(s)")
 - [x] 1.3 pytest-django tests: 31 days purged with its tag link removed and the tag kept; 29 days and exactly-30-day boundary kept; active filaments untouched; dry run changes nothing; nothing to purge; running twice is safe
 
@@ -17,6 +17,7 @@
 - [x] 3.1 Add `ops/restore.sh -i <identity> [name] [--keep]`: fetch newest or named backup, decrypt (fail before any container on a wrong key), restore into a throwaway `postgres:17`, print filament / soft-deleted / tag counts, remove the container
 - [x] 3.2 Add `--into-compose-db` real recovery: typed confirmation, stop `web` and `mcp`, `pg_restore --clean --if-exists`, start them again
 - [x] 3.3 Add `ops/filaments.cron`: nightly `ops/backup.sh && docker compose exec -T web python manage.py purge_deleted_filaments`, with output appended to the log
+  - Changed in review (5.4): the cron line is now `ops/backup.sh --purge`, so the purge is logged with a timestamp and a failing purge reaches the healthcheck.
 
 ## 4. Verify on the Mac
 
@@ -42,6 +43,17 @@
 - [x] 5.1 Write `docs/backups.md`: rclone and age setup, where the private key lives, cron install, the restore drill, real recovery, reading `backup.log`, optional healthcheck
 - [x] 5.2 Remove the backup Deferred Decision from `docs/backend-planning-doc.md`; update roadmap step 10, PRD risk #3 (resolved after the laptop restore drill), CLAUDE.md status and Commands
   - PRD risk #3 stays **Open** until 5.5. The `roadmap.md` links in CLAUDE.md and the README now point to `docs/roadmap.md`, where the file was moved (outside this change).
-- [ ] 5.3 Run `uv run --env-file .env pytest` and `uv run ruff check . && uv run ruff format .`
-- [ ] 5.4 Run one round of `/code-review` and fix verified findings (per CLAUDE.md)
+- [x] 5.3 Run `uv run --env-file .env pytest` and `uv run ruff check . && uv run ruff format .`
+  - 312 passed; ruff clean.
+- [x] 5.4 Run one round of `/code-review` and fix verified findings (per CLAUDE.md)
+  - Result (2026-11-28): 9 findings, all real, all fixed and checked by drills (scratch remote, throwaway key, throwaway Compose project `filaments-drill` on port 5499):
+    - `--into-compose-db` wasn't atomic and kept tables from newer migrations → now one `psql --single-transaction` that empties the schema and replays the dump. Drills: empty db, extra newer table removed (and its `django_migrations` row), SQL error mid-replay rolled back. The first version piped `pg_restore` into `psql`, and a truncated dump wiped the db (psql committed the half it got); the SQL is now produced in full first, and a truncated dump leaves the db unchanged.
+    - Ctrl-C or a failure left `web`/`mcp` stopped → restarted from the exit trap (not drilled: the throwaway project has no `web`; exercised on the laptop in 5.5).
+    - Steps outside `|| fail` exited without a log line → exit trap logs `FAILED: unexpected error (exit N)`; drilled with a failing `mv`.
+    - Purge chained in cron was invisible to the healthcheck and untimestamped → `ops/backup.sh --purge`; drilled ok and with `web` stopped.
+    - Runbook wrote the private key to a world-readable `/tmp` file and used `pbpaste` on Linux → `mktemp` + `cat`.
+    - `find -mtime +7` kept local copies a day too long → `-mmin`.
+    - Google Drive moved pruned backups to the trash → `--drive-use-trash=false` (checked that other backends accept it).
+    - `env_get` kept single quotes → strips matching single or double quotes, as Compose does (checked on bash 3.2).
+  - An earlier run of the review pointed at the wrong commit range and reported six step-9 spec findings; they're outside this change and not fixed here.
 - [ ] 5.5 With you on the laptop: install rclone and age, configure the remote, first manual backup, install cron; next day, restore last night's backup on the Mac and record the result

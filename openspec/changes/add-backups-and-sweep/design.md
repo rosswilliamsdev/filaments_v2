@@ -9,9 +9,9 @@ After step 9, the laptop runs `db`, `web`, `mcp`, `edge` and `cloudflared` under
         docker compose exec -T db pg_restore --list < dump        (verify)
         age -r $BACKUP_AGE_RECIPIENT ──▶ backups/filaments-<UTC>.dump.age
         rm plaintext (trap)  ──  rclone copyto ──▶ $BACKUP_RCLONE_REMOTE/   (size check)
-        prune: rclone delete --min-age 35d   /   find backups -mtime +7
+        prune: rclone delete --min-age 35d   /   find backups -mmin +(7 days)
+        --purge: docker compose exec -T web python manage.py purge_deleted_filaments
         log + optional healthcheck ping
-   └─ && docker compose exec -T web python manage.py purge_deleted_filaments
 
  restore machine (the Mac; has the age private key)
    └─ ops/restore.sh -i key.txt [file]
@@ -47,13 +47,13 @@ The scripts run on the laptop host and reach Postgres with `docker compose exec 
 The laptop holds only the recipient (public key). If someone takes the laptop or the cloud account, they can't read past backups. age is a single small binary with no keyring, and it's packaged for Ubuntu and Homebrew. rclone crypt would keep its password in `rclone.conf` on the laptop. GPG works but is heavier to set up and get right. **Cost:** if you lose the private key, every backup is useless. The runbook says to store it in your password manager, and the restore drill proves you still have it.
 
 ### Upload then size check, then prune
-`rclone copyto` uploads under the final file name. The script then compares the size from `rclone lsl` with the local size. Pruning runs only after that check passes, so a broken upload never also deletes old good copies. Remote pruning uses `rclone delete --min-age ${BACKUP_KEEP_DAYS}d --include 'filaments-*.dump.age'`. Local pruning uses `find backups -name 'filaments-*.dump.age' -mtime +N -delete`. The newest file is always younger than either limit.
+`rclone copyto` uploads under the final file name. The script then compares the size from `rclone lsl` with the local size. Pruning runs only after that check passes, so a broken upload never also deletes old good copies. Remote pruning uses `rclone delete --min-age ${BACKUP_KEEP_DAYS}d --include 'filaments-*.dump.age'`. Remote deletes pass `--drive-use-trash=false`, so on Google Drive pruned backups don't sit in the trash using quota (other backends ignore the flag). Local pruning uses `find backups -name 'filaments-*.dump.age' -mmin +(N×1440) -delete`; `-mtime +N` rounds down to whole days and would keep files almost a day too long. The newest file is always younger than either limit.
 
 ### Retention: 35 days remote, 7 local, and remote > 30 enforced
 A note soft-deleted on day 0 is purged on day 31. Every backup taken on days 0–30 still holds it. Remote retention of 35 days means you can recover a mistaken delete until about day 65. The script refuses `BACKUP_KEEP_DAYS ≤ 30`, so the retention window can't be set below the purge window. Local copies are a fast path for recovering from mistakes, not disaster recovery, so 7 days is enough. At personal scale, a dump is well under a few MB.
 
 ### Purge chained after a successful backup
-One cron line: `ops/backup.sh && docker compose exec -T web python manage.py purge_deleted_filaments`. If backups are failing, nothing is purged until they work again. This costs nothing and means a row is never permanently deleted on a night when no fresh backup exists.
+One cron line: `ops/backup.sh --purge`. The purge (`docker compose exec -T web python manage.py purge_deleted_filaments`) runs as the script's last step, only after a verified upload. If backups are failing, nothing is purged until they work again. This costs nothing and means a row is never permanently deleted on a night when no fresh backup exists. It runs inside the script rather than as `backup.sh && …` in cron so its result gets a timestamped log line and a failing purge pings the healthcheck's `/fail` (found in review: chained in cron, the ping had already reported success). Any other unexpected exit also gets a `FAILED: unexpected error` line from the exit trap.
 
 **Alternative:** two independent cron lines. Simpler, but the purge would keep running during a backup outage.
 
@@ -69,7 +69,7 @@ The scripts need `POSTGRES_DB` and `POSTGRES_USER`, plus the `BACKUP_*` keys. So
 - Starts `postgres:17` with a random name and no published port, waits for `pg_isready`, runs `pg_restore --no-owner`, and prints the filament, soft-deleted and tag counts.
 - Removes the container unless `--keep` is given.
 
-For real recovery, `--into-compose-db` stops `web` and `mcp`, asks you to type the database name back, runs `pg_restore --clean --if-exists` into the Compose `db`, then starts the services again. The script runs on any machine with Docker, rclone and age, which in practice is the Mac, because that's where the private key can be pasted from the password manager into a temp file.
+For real recovery, `--into-compose-db` asks you to type the database name back and stops `web` and `mcp`. It converts the whole dump to SQL with `pg_restore -f -` first, then runs `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` plus that SQL through `psql --single-transaction -v ON_ERROR_STOP=1`. The services are started again from the exit trap, so a failure or Ctrl-C doesn't leave them down. Found in review and drills: `pg_restore --clean` committed each step (a failure left the database half-wiped) and kept tables from newer migrations, which made `migrate` fail on startup; and piping `pg_restore` straight into `psql` committed a damaged dump's first half, which is why the SQL is produced in full before the transaction starts. The script runs on any machine with Docker, rclone and age, which in practice is the Mac, because that's where the private key can be pasted from the password manager into a temp file.
 
 ### Optional dead-man's switch
 If `BACKUP_HEALTHCHECK_URL` is set, the script sends `curl -fsS -m 10 --retry 3` to `<url>` on success and to `<url>/fail` on failure, ignoring curl errors. healthchecks.io's free tier emails you when an expected ping doesn't arrive. That covers the case where cron itself stops running, which a log file can't show. It's off unless you set it (open question in the proposal).

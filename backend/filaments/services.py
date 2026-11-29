@@ -4,7 +4,7 @@ Input is already validated and normalized by the `schemas` package. Each write r
 in one transaction so a filament is never stored without the tags it was sent with.
 """
 
-from datetime import datetime, timedelta  # noqa: F401 - timedelta is for the purge cutoff
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import transaction
@@ -60,10 +60,12 @@ def purge_deleted_filaments(
     Run nightly by ops/filaments.cron, after a successful backup.
     """
     now = now or timezone.now()
-    # TODO(you): select the expired rows and delete them (or just count them on a dry run).
-    # - Which manager? The default `Filament.objects` hides soft-deleted rows.
-    # - "More than 30 days ago": is a row deleted exactly 30 days ago purged or kept?
-    #   The spec's boundary test expects it to be kept.
-    # - `QuerySet.delete()` returns (total, {"filaments.Filament": n, ...}); the total also
-    #   counts the cascaded tag-link rows, so return only the filament count.
-    raise NotImplementedError
+    cutoff = now - timedelta(days=days)
+    # all_objects: the default manager hides exactly the rows we're after.
+    # Strict `lt`: a row deleted exactly `days` days ago is kept.
+    expired = Filament.all_objects.filter(deleted_at__lt=cutoff)
+    if dry_run:
+        return expired.count()
+    # delete()'s total also counts the cascaded tag-link rows; return filaments only.
+    _, per_model = expired.delete()
+    return per_model.get(Filament._meta.label, 0)

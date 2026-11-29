@@ -3,11 +3,11 @@
 #   (crontab -l 2>/dev/null; cat ops/filaments.cron) | crontab -
 # Times are the laptop's local time.
 #
-# 03:00  encrypted backup, then the 30-day soft-delete purge, but only if the backup
-#        succeeded: nothing is permanently deleted on a night without a fresh backup.
-#        backup.sh writes its own log lines; everything else (tool errors, the purge
-#        result) is appended to the same log.
+# 03:00  encrypted backup, then (--purge) the 30-day soft-delete purge, but only if the
+#        backup succeeded: nothing is permanently deleted on a night without a fresh
+#        backup. backup.sh writes its own timestamped log lines, including the purge
+#        result; stray tool output is appended to the same log.
 
 PATH=/usr/local/bin:/usr/bin:/bin
 
-0 3 * * * cd REPO && { ops/backup.sh && docker compose exec -T web python manage.py purge_deleted_filaments; } >>logs/backup.log 2>&1
+0 3 * * * cd REPO && ops/backup.sh --purge >>logs/backup.log 2>&1
