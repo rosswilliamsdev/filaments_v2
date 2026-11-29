@@ -138,7 +138,8 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 ### 11. Phase 1 acceptance: dictation end to end
 **Goal:** The MVP works the way it's meant to be used.
 - From the phone, dictating into a Claude chat: capture a note, find it by keyword, find it by tag, edit it, delete it
-- Server PC set up for always-on (never sleeps, stays signed in and locked, Docker Desktop starts at sign-in)
+- Server PC set up for always-on (never sleeps, stays signed in and locked, Docker Desktop starts at sign-in), plus an external uptime monitor: `docs/always-on.md`
+- The checks and the 7-day log: `docs/acceptance.md`
 
 **Done when:** A week of real daily use with no lost notes.
 
