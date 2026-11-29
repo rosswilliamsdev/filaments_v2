@@ -1,3 +1,5 @@
+> **Correction (2026-11-29, after archive):** this change was written for an Ubuntu Server laptop, but the server is a Windows 11 PC with Docker Desktop (commit 17a4176). `docs/always-on.md` and `openspec/specs/host-operations/spec.md` were rewritten for Windows: power plan instead of logind/masked targets, staying signed in so Docker Desktop runs, the log cap in Docker Desktop's Docker Engine settings. The uptime monitor and the acceptance checks are unchanged.
+
 ## Context
 
 Steps 1–10 are built: the API, the MCP server, OAuth, the tunnel at `https://myfilaments.dev`, and nightly backups to Google Drive. The stack already runs on the Ubuntu Server laptop, and every Compose service has `restart: unless-stopped`. What's missing is the host setup that keeps it up (lid, sleep, boot), a way to notice when it's down, and the acceptance run itself. This change adds no request/response shapes and touches no MCP tools or API routes, so nothing changes in `schemas`.

@@ -1,3 +1,5 @@
+> **Correction (2026-11-29, after archive):** this change was written for an Ubuntu Server laptop, but the server is a Windows 11 PC with Docker Desktop (commit 17a4176). `docs/always-on.md` and `openspec/specs/host-operations/spec.md` were rewritten for Windows: power plan instead of logind/masked targets, staying signed in so Docker Desktop runs, the log cap in Docker Desktop's Docker Engine settings. The uptime monitor and the acceptance checks are unchanged.
+
 ## Why
 
 Phase 1 works on paper, but it's only useful if two things are true: the laptop is reachable whenever Ross dictates, and notes dictated from the phone actually land. Roadmap step 11 is the check: an always-on host plus a week of real daily use with no lost notes. Right now there's no written setup for the host, no way to notice an outage before a dictation fails, and no record that would show a note went missing.

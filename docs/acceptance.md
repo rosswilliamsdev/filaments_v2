@@ -69,7 +69,7 @@ outage in the week is worth fixing before you call it done.
 1. **Write it down first**: the date and time, what you dictated, Claude's exact reply.
 2. **Was it saved?** Search for it by keyword, then by the day ("notes from today"). If it's
    there, it's an issue, not a lost note.
-3. **Was the laptop up?** Check the uptime monitor's history for that time. If it was down,
+3. **Was the server up?** Check the uptime monitor's history for that time. If it was down,
    follow "When something goes wrong" in `docs/always-on.md`.
 4. **What did the servers see?** On the server PC (WSL Ubuntu, in the repo folder), around that time:
 
