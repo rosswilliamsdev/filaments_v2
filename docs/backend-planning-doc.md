@@ -95,11 +95,11 @@ REST with Django Ninja, all routes under `/api/`, no version prefix (single clie
 - **Error tracking:** none (no Sentry).
 - **Health check:** `GET /api/health`.
 - **Testing:** pytest-django integration tests on the API endpoints and on search (full-text plus tag and date filters), since those are what Claude relies on.
-- **Backups:** nightly `pg_dump` to a location off the laptop.
+- **Backups:** nightly `pg_dump` (custom format, checked with `pg_restore --list`), encrypted with age to a public key and copied by rclone to a personal cloud drive; 35 days kept there, 7 on the laptop. The private key lives in a password manager, never on the laptop. Host cron runs `ops/backup.sh`, then the soft-delete purge only if the backup succeeded. `ops/restore.sh` restores into a throwaway container to prove a backup works (runbook: `docs/backups.md`).
 - **Compliance:** none formal; all data stays on owned hardware.
 
 ## Deferred Decisions
-- Backup destination and restore test
+- None open. (Settled in step 10: backups go to a cloud drive through rclone, encrypted with age.)
 
 ## References
 - `PRD.md` — Filaments v2

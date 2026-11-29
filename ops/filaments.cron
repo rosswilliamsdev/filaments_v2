@@ -1,0 +1,13 @@
+# Filaments nightly jobs, for the laptop's user crontab. See docs/backups.md.
+# Install: replace REPO with the absolute path of this checkout, then
+#   (crontab -l 2>/dev/null; cat ops/filaments.cron) | crontab -
+# Times are the laptop's local time.
+#
+# 03:00  encrypted backup, then the 30-day soft-delete purge, but only if the backup
+#        succeeded: nothing is permanently deleted on a night without a fresh backup.
+#        backup.sh writes its own log lines; everything else (tool errors, the purge
+#        result) is appended to the same log.
+
+PATH=/usr/local/bin:/usr/bin:/bin
+
+0 3 * * * cd REPO && { ops/backup.sh && docker compose exec -T web python manage.py purge_deleted_filaments; } >>logs/backup.log 2>&1

@@ -129,8 +129,8 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 **Goal:** Data survives the laptop failing.
 - Nightly `pg_dump` to a destination off the laptop, by system cron
 - Management command that hard-deletes filaments soft-deleted more than 30 days ago, by nightly cron
-- **Deferred decision to settle here:** the backup destination
-- **Test a restore** into a fresh database
+- ~~Deferred decision~~ settled: **a personal cloud drive through rclone, encrypted with age** to a public key (private key in a password manager). 35 days kept remotely, 7 locally; the purge runs only after a successful backup (`ops/`, runbook `docs/backups.md`)
+- **Test a restore** into a fresh database (`ops/restore.sh` uses a throwaway container)
 
 **Done when:** A backup from last night restores successfully, and the sweep has a test.
 **Resolves:** PRD risk #3.

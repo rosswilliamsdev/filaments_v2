@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project status
 
-Roadmap steps 1–9 are in place: Docker Compose scaffolding with `GET /api/health`, the `Filament`/`Tag` models, the shared `schemas` package, create/get/update/delete plus list/search under `/api/filaments`, and `/api/tags`, all behind a service bearer token, the stdio MCP server with six tools, the OAuth authorization server (django-oauth-toolkit) with its login page, and remote access: MCP over Streamable HTTP with OAuth introspection, a Caddy edge allowlist and a Cloudflare Tunnel at `https://myfilaments.dev` (setup: `docs/remote-access.md`). Backups and the soft-delete sweep come in step 10 — check `roadmap.md` before assuming a module exists.
+Roadmap steps 1–9 are in place: Docker Compose scaffolding with `GET /api/health`, the `Filament`/`Tag` models, the shared `schemas` package, create/get/update/delete plus list/search under `/api/filaments`, and `/api/tags`, all behind a service bearer token, the stdio MCP server with six tools, the OAuth authorization server (django-oauth-toolkit) with its login page, and remote access: MCP over Streamable HTTP with OAuth introspection, a Caddy edge allowlist and a Cloudflare Tunnel at `https://myfilaments.dev` (setup: `docs/remote-access.md`). Step 10 adds nightly age-encrypted backups to a cloud drive (rclone) and the 30-day soft-delete purge (`ops/`, runbook `docs/backups.md`). Next is step 11, the Phase 1 acceptance week — check `docs/roadmap.md` before assuming a module exists.
 
 Source of truth, in priority order:
 1. `docs/PRD.md` — scope, goals, non-goals, phasing
@@ -12,7 +12,7 @@ Source of truth, in priority order:
 3. `docs/frontend-planning-doc.md` — Phase 2 web UI
 4. `openspec/` — change proposals and specs (spec-driven workflow)
 
-`roadmap.md` sets the build order. Each numbered step is meant to be one OpenSpec change; check it to see what comes next and what a step depends on.
+`docs/roadmap.md` sets the build order. Each numbered step is meant to be one OpenSpec change; check it to see what comes next and what a step depends on.
 
 ## Layout
 
@@ -23,6 +23,7 @@ pyproject.toml     # workspace root: dev deps, Ruff and pytest config
 backend/           # filaments-backend: Django project (config/), Ninja API (api/), models + write logic (filaments/services.py) + read/search logic (filaments/queries.py), OAuth clients + login lockout (accounts/), tests/
 schemas/           # filaments-schemas: shared Pydantic models, import name `schemas`. No Django imports.
 mcp_server/        # filaments-mcp: FastMCP server, import `filaments_mcp`. HTTP client to the API; no Django.
+ops/               # host-side scripts: backup.sh, restore.sh, filaments.cron (not in any image)
 edge/Caddyfile     # the public allowlist: what the tunnel can reach (everything else 404)
 compose.yaml       # db + web by default; profile `remote` adds mcp + edge (127.0.0.1:8080); `public` adds cloudflared
 ```
@@ -50,6 +51,15 @@ claude mcp add filaments -- uv run --directory "$PWD" --env-file "$PWD/.env" pyt
 ```
 
 Logs: console always; in Compose also `logs/django.log` (gitignored).
+
+**Backups** (`docs/backups.md`): host scripts, run by cron on the laptop, not containers. They need `rclone` and `age` on the host and read `.env` literally (never sourced; an exported variable wins). `BACKUP_RCLONE_REMOTE`, `BACKUP_AGE_RECIPIENT` (public key; the private key is never on the laptop), `BACKUP_KEEP_DAYS` (default 35, must be > 30), `BACKUP_LOCAL_KEEP_DAYS` (7), optional `BACKUP_HEALTHCHECK_URL`. Encrypted copies go to `backups/` (gitignored), the log to `logs/backup.log`.
+
+```bash
+ops/backup.sh                                             # dump → verify → encrypt → upload → prune
+ops/restore.sh -i key.txt [name] [--keep]                 # restore drill into a throwaway container
+ops/restore.sh -i key.txt --into-compose-db               # real recovery (asks for confirmation)
+docker compose exec web python manage.py purge_deleted_filaments [--dry-run]   # hard-delete >30-day soft deletes
+```
 
 If another Postgres already holds port 5432 on the host, set `POSTGRES_PORT` in `.env` to a free port (e.g. 5433); Compose publishes the db on that port and `web` still uses 5432 internally.
 

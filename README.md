@@ -4,7 +4,7 @@ A private notes repository you fill by talking to Claude.
 
 Dictate a thought to Claude in the Claude app. Claude cleans it up, writes a title, picks tags, and saves it through a self-hosted MCP server. Later, ask Claude to find past notes, or browse and edit them in a private web UI.
 
-> **Status:** Phase 1 in progress. Storage, search, the API, the MCP server, OAuth sign-in and remote access at `https://myfilaments.dev` are built (roadmap steps 1–9); backups come next. Putting it online: [`docs/remote-access.md`](docs/remote-access.md). See [`roadmap.md`](roadmap.md) for the plan.
+> **Status:** Phase 1 in progress. Storage, search, the API, the MCP server, OAuth sign-in and remote access at `https://myfilaments.dev` and encrypted nightly backups are built (roadmap steps 1–10); the Phase 1 acceptance week comes next. Putting it online: [`docs/remote-access.md`](docs/remote-access.md). Backups: [`docs/backups.md`](docs/backups.md). See [`docs/roadmap.md`](docs/roadmap.md) for the plan.
 
 ## How it works
 
@@ -53,7 +53,7 @@ Claude does the thinking (transcription, cleanup, titling, tagging). The backend
 - [`docs/PRD.md`](docs/PRD.md) — goals, scope, phasing, open questions
 - [`docs/backend-planning-doc.md`](docs/backend-planning-doc.md) — data model, API, auth, error handling
 - [`docs/frontend-planning-doc.md`](docs/frontend-planning-doc.md) — web UI design and UX flows
-- [`roadmap.md`](roadmap.md) — build order, feature by feature
+- [`docs/roadmap.md`](docs/roadmap.md) — build order, feature by feature
 - [`openspec/`](openspec/) — spec-driven change proposals
 
 ## Getting started

@@ -136,7 +136,7 @@ See `backend-planning-doc.md` for the full backend design.
 |---|-----------------|--------|
 | 1 | Voice mode could not call custom connector tools when tested (2026-11-19). Capture uses dictation (speech-to-text in a normal Claude chat) for now. Build as if voice mode will work later: tool responses must make sense read aloud. Retest voice mode periodically | Mitigated |
 | 2 | OAuth is the most complex piece and is now in the MVP. Exact flow Claude's custom connectors expect (e.g. dynamic client registration) to be confirmed during build | Open |
-| 3 | Single laptop = single point of failure; choose a backup destination and test a restore | Open |
+| 3 | Single laptop = single point of failure. Step 10: nightly age-encrypted backups to a cloud drive via rclone, with a restore drill (`docs/backups.md`). Closes once a restore of a laptop backup passes | Open |
 | 4 | Capture only works while the laptop is on and online | Accepted |
 | 5 | Tag drift (near-duplicate tags) weakens search; mitigated by `list_tags` | Mitigated |
 | 6 | Attachments (images, audio) in or out of scope | Open |
