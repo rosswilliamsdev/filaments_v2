@@ -127,8 +127,8 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 
 ### 10. Backups + soft-delete sweep
 **Goal:** Data survives the laptop failing.
-- Nightly `pg_dump` to a destination off the laptop, by system cron
-- Management command that hard-deletes filaments soft-deleted more than 30 days ago, by nightly cron
+- Nightly `pg_dump` to a destination off the server, by a nightly scheduled task (Windows Task Scheduler → WSL Ubuntu)
+- Management command that hard-deletes filaments soft-deleted more than 30 days ago, run by that same nightly task
 - ~~Deferred decision~~ settled: **a personal cloud drive through rclone, encrypted with age** to a public key (private key in a password manager). 35 days kept remotely, 7 locally; the purge runs only after a successful backup (`ops/`, runbook `docs/backups.md`)
 - **Test a restore** into a fresh database (`ops/restore.sh` uses a throwaway container)
 
@@ -138,7 +138,7 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 ### 11. Phase 1 acceptance: dictation end to end
 **Goal:** The MVP works the way it's meant to be used.
 - From the phone, dictating into a Claude chat: capture a note, find it by keyword, find it by tag, edit it, delete it
-- Laptop set up for always-on (lid closed, no sleep, Docker on boot)
+- Server PC set up for always-on (never sleeps, stays signed in and locked, Docker Desktop starts at sign-in)
 
 **Done when:** A week of real daily use with no lost notes.
 

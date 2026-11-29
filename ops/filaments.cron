@@ -1,4 +1,5 @@
-# Filaments nightly jobs, for the laptop's user crontab. See docs/backups.md.
+# Filaments nightly jobs, for a Linux host's user crontab. See docs/backups.md.
+# (On the Windows server, a Task Scheduler task runs the same line through WSL instead.)
 # Install: replace REPO with the absolute path of this checkout, then
 #   (crontab -l 2>/dev/null; cat ops/filaments.cron) | crontab -
 # Times are the laptop's local time.

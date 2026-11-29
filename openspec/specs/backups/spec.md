@@ -50,7 +50,7 @@ After a successful upload, the script SHALL delete remote backups older than `BA
 With `--purge`, after a successful upload and prune, the backup script SHALL run the `purge_deleted_filaments` management command in the `web` service and log its result with a timestamp. If the backup failed, it SHALL NOT purge. If the purge fails, the run SHALL count as failed (logged, `/fail` pinged, non-zero exit) even though the backup was uploaded. Without `--purge` the script SHALL only back up.
 
 #### Scenario: Nightly run
-- **WHEN** cron runs `ops/backup.sh --purge` and the backup succeeds
+- **WHEN** the nightly scheduled task runs `ops/backup.sh --purge` and the backup succeeds
 - **THEN** `logs/backup.log` gains the "ok" line followed by a timestamped line such as "Purged 2 filaments"
 
 #### Scenario: Purge fails

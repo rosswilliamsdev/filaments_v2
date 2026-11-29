@@ -23,7 +23,7 @@ pyproject.toml     # workspace root: dev deps, Ruff and pytest config
 backend/           # filaments-backend: Django project (config/), Ninja API (api/), models + write logic (filaments/services.py) + read/search logic (filaments/queries.py), OAuth clients + login lockout (accounts/), tests/
 schemas/           # filaments-schemas: shared Pydantic models, import name `schemas`. No Django imports.
 mcp_server/        # filaments-mcp: FastMCP server, import `filaments_mcp`. HTTP client to the API; no Django.
-ops/               # host-side scripts: backup.sh, restore.sh, filaments.cron (not in any image)
+ops/               # host-side bash scripts: backup.sh, restore.sh, filaments.cron (not in any image; on Windows they run in WSL Ubuntu)
 edge/Caddyfile     # the public allowlist: what the tunnel can reach (everything else 404)
 compose.yaml       # db + web by default; profile `remote` adds mcp + edge (127.0.0.1:8080); `public` adds cloudflared
 ```
@@ -52,7 +52,7 @@ claude mcp add filaments -- uv run --directory "$PWD" --env-file "$PWD/.env" pyt
 
 Logs: console always; in Compose also `logs/django.log` (gitignored).
 
-**Backups** (`docs/backups.md`): host scripts, run by cron on the laptop, not containers. They need `rclone` and `age` on the host and read `.env` literally (never sourced; an exported variable wins). `BACKUP_RCLONE_REMOTE`, `BACKUP_AGE_RECIPIENT` (public key; the private key is never on the laptop), `BACKUP_KEEP_DAYS` (default 35, must be > 30), `BACKUP_LOCAL_KEEP_DAYS` (7), optional `BACKUP_HEALTHCHECK_URL`. Encrypted copies go to `backups/` (gitignored), the log to `logs/backup.log`.
+**Backups** (`docs/backups.md`): host bash scripts, not containers. On the Windows server they run in WSL Ubuntu (Docker Desktop WSL integration on), started nightly by a Windows Task Scheduler task; on a Linux host, by cron (`ops/filaments.cron`). They need `rclone` and `age` in that shell and read `.env` literally (never sourced; an exported variable wins). `BACKUP_RCLONE_REMOTE`, `BACKUP_AGE_RECIPIENT` (public key; the private key is never kept on the server), `BACKUP_KEEP_DAYS` (default 35, must be > 30), `BACKUP_LOCAL_KEEP_DAYS` (7), optional `BACKUP_HEALTHCHECK_URL`. Encrypted copies go to `backups/` (gitignored), the log to `logs/backup.log`.
 
 ```bash
 ops/backup.sh                                             # dump → verify → encrypt → upload → prune
@@ -93,7 +93,7 @@ Claude (dictation, phone) → custom connector, HTTPS + OAuth → Cloudflare Tun
 - MCP server: FastMCP 4 (gofastmcp.com), built on the official MCP SDK (`fastmcp>=4.2,<5`; the official SDK's own copy is now called `MCPServer`), Streamable HTTP; stdio entry point for local dev only
 - Auth: django-oauth-toolkit (Claude → MCP), service bearer token from `.env` (MCP → API), Django session login (web UI)
 - Phase 2 UI: Django templates + HTMX + Tailwind (standalone CLI, no Node)
-- Docker Compose services: `web`, `db`, `mcp`, `cloudflared`; runs on a home laptop (Ubuntu Server)
+- Docker Compose services: `web`, `db`, `mcp`, `cloudflared`; runs on a home Windows 11 PC (Docker Desktop; host scripts in WSL Ubuntu)
 - Tests: pytest-django
 
 ## Hard rules (from the non-goals)
@@ -104,7 +104,7 @@ Do **not** add: embeddings/pgvector, auto-linking between notes, server-side LLM
 
 - **Filament:** UUID id, `title`, `body` (Markdown), `tags` (M2M), `source` (`"claude"` | `"web"`), `search_vector`, `created_at`, `updated_at`, `deleted_at`.
 - **Tag:** unique `name`, lowercase, hyphenated. Normalize server-side on every write: trim → strip accents (Latin letters only) → lowercase → each run of non-letters/digits (spaces, punctuation, `_`) to one `-` → trim `-` → dedupe → get-or-create. Empty or >50-character tags are rejected, not fixed. Max 8 tags per filament, counted after dedupe. Rules live in `schemas/tags.py`.
-- **Soft delete:** default manager excludes `deleted_at IS NOT NULL`. A management command (nightly cron) hard-deletes rows soft-deleted >30 days ago.
+- **Soft delete:** default manager excludes `deleted_at IS NOT NULL`. A management command (run by the nightly backup task) hard-deletes rows soft-deleted >30 days ago.
 - **Search:** `search_vector` weights title A, body B, GIN index. Keyword search (`q`, websearch syntax) appends tag names to that vector at query time (`filaments/queries.py`), so it does not use the GIN index. Order by rank when `q` is present, else `created_at` desc. `tags` filter means *all* must match.
 - Filament + tag writes happen in a single transaction.
 

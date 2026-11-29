@@ -15,7 +15,7 @@ context: |
   - Auth: django-oauth-toolkit (Claude -> MCP), service bearer token (MCP -> API),
     Django session login (web UI)
   - Web UI (Phase 2): Django templates + HTMX + Tailwind standalone CLI, no Node
-  - Docker Compose (web, db, mcp, cloudflared) on a home laptop behind Cloudflare Tunnel
+  - Docker Compose (web, db, mcp, cloudflared) on a home Windows 11 PC (Docker Desktop; host scripts in WSL Ubuntu) behind Cloudflare Tunnel
   - Tests: pytest-django
 
   Architecture rules:

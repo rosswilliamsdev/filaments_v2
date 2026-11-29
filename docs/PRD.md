@@ -90,7 +90,7 @@ Dictation happens on the phone and custom connectors are remote MCP servers, so 
 | Database    | PostgreSQL with built-in full-text search |
 | MCP server  | Python, FastMCP 4 (gofastmcp.com), built on the official MCP SDK |
 | Auth        | OAuth via django-oauth-toolkit (Claude → MCP server); service bearer token (MCP server → API); Django session login (web UI) |
-| Hosting     | Old laptop as home server, Ubuntu Server (headless), exposed via Cloudflare Tunnel |
+| Hosting     | Home Windows 11 PC as server (Docker Desktop; host scripts in WSL Ubuntu), exposed via Cloudflare Tunnel |
 | Other       | Docker Compose, Git |
 
 **Architecture (Phase 1):**
@@ -116,8 +116,8 @@ See `backend-planning-doc.md` for the full backend design.
 - The MCP server is a thin client over the API. The web UI doesn't use the HTTP API: its Django views call the same service and query modules in-process.
 - Request and response schemas are shared Pydantic models (e.g. a `schemas` package). The Ninja endpoints and the MCP tools both import them, so Claude's tool inputs and the API validate against the same definition.
 - Why Ninja over DRF: the API is small and single-client, Pydantic schemas are shared with the MCP SDK, and function-based endpoints mean less boilerplate. Trade-off accepted: smaller ecosystem than DRF and no browsable API (Swagger docs instead).
-- The 30-day soft-delete sweep runs as a Django management command on a system cron job on the laptop.
-- The laptop runs lid-closed, never sleeps, and stays plugged in so the battery covers short outages.
+- The 30-day soft-delete sweep runs as a Django management command, started by the nightly backup task (Windows Task Scheduler → WSL).
+- The server PC never sleeps and stays signed in (locked), so Docker Desktop and the nightly backup task keep running.
 
 ---
 

@@ -15,7 +15,7 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 - **MCP server:** FastMCP 4 (gofastmcp.com), built on the official MCP SDK (pinned `<5`), Streamable HTTP transport, with a stdio entry point for local development only
 - **Auth library:** django-oauth-toolkit (OAuth authorization server)
 - **Shared schemas:** Pydantic models in a `schemas` package, imported by both the Ninja API and the MCP tools
-- **Hosting:** old laptop, Ubuntu Server (headless), Docker Compose (`web`, `db`, `mcp`, `cloudflared`)
+- **Hosting:** home Windows 11 PC, Docker Desktop (host scripts in WSL Ubuntu), Docker Compose (`web`, `db`, `mcp`, `cloudflared`)
 - **Exposure:** Cloudflare Tunnel at `https://myfilaments.dev` (no open ports on the home network). The tunnel reaches only an `edge` proxy (Caddy) whose allowlist in `edge/Caddyfile` passes `/mcp` and the sign-in/OAuth endpoints; everything else, including `/api/`, `/admin/` and `/o/introspect/`, is a 404. Setup: `docs/remote-access.md`
 
 ## Data Model
@@ -36,7 +36,7 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 - Filament ↔ Tag: many-to-many (≤8 tags per filament)
 
 ### Notes
-- **Soft delete:** the default manager excludes rows with `deleted_at` set. A management command hard-deletes filaments soft-deleted more than 30 days ago; a system cron job on the laptop runs it nightly.
+- **Soft delete:** the default manager excludes rows with `deleted_at` set. A management command hard-deletes filaments soft-deleted more than 30 days ago; the nightly backup task runs it.
 - **Tag normalization** happens server-side on every write: trim, strip accents from Latin letters, lowercase, each run of non-letters/digits (spaces, punctuation, `_`) → one hyphen, trim hyphens, dedupe, then get-or-create. Empty or over-long tags are rejected rather than fixed; the 8-tag limit counts tags after dedupe. Implemented in `schemas/tags.py`.
 - **No versioning or edit history.**
 
@@ -95,7 +95,7 @@ REST with Django Ninja, all routes under `/api/`, no version prefix (single clie
 - **Error tracking:** none (no Sentry).
 - **Health check:** `GET /api/health`.
 - **Testing:** pytest-django integration tests on the API endpoints and on search (full-text plus tag and date filters), since those are what Claude relies on.
-- **Backups:** nightly `pg_dump` (custom format, checked with `pg_restore --list`), encrypted with age to a public key and copied by rclone to a personal cloud drive; 35 days kept there, 7 on the laptop. The private key lives in a password manager, never on the laptop. Host cron runs `ops/backup.sh`, then the soft-delete purge only if the backup succeeded. `ops/restore.sh` restores into a throwaway container to prove a backup works (runbook: `docs/backups.md`).
+- **Backups:** nightly `pg_dump` (custom format, checked with `pg_restore --list`), encrypted with age to a public key and copied by rclone to a personal cloud drive; 35 days kept there, 7 on the laptop. The private key lives in a password manager, never on the laptop. A nightly Windows Task Scheduler task runs `ops/backup.sh` in WSL Ubuntu, then the soft-delete purge only if the backup succeeded. `ops/restore.sh` restores into a throwaway container to prove a backup works (runbook: `docs/backups.md`).
 - **Compliance:** none formal; all data stays on owned hardware.
 
 ## Deferred Decisions

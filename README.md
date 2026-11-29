@@ -45,7 +45,7 @@ Claude does the thinking (transcription, cleanup, titling, tagging). The backend
 | MCP server | FastMCP 4 (built on the official MCP SDK), Streamable HTTP |
 | Auth       | django-oauth-toolkit, service bearer token, Django sessions |
 | Frontend   | Django templates, HTMX, Tailwind CSS (standalone CLI) |
-| Hosting    | Home laptop (Ubuntu Server), Docker Compose, Cloudflare Tunnel |
+| Hosting    | Home Windows 11 PC (Docker Desktop, WSL Ubuntu for host scripts), Docker Compose, Cloudflare Tunnel |
 | Testing    | pytest-django |
 
 ## Documentation
