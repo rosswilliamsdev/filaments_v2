@@ -16,7 +16,7 @@
 ## 3. Styling and browser check
 
 - [x] 3.1 Style cards, chips, count, spinner and states per `docs/design-system.md` (feed card, tag, button, input); rebuild with `manage.py tailwind build` and check the built CSS contains the new classes
-- [ ] 3.2 Check in a browser (`manage.py tailwind runserver`, a few test filaments): debounce feels right and pushes one history entry per search, back/forward restore the feed, infinite scroll loads inside the pane and at phone width, tag click and chip removal work, focus stays in the search box while results update
+- [x] 3.2 Check in a browser (`manage.py tailwind runserver`, a few test filaments): debounce feels right and pushes one history entry per search, back/forward restore the feed, infinite scroll loads inside the pane and at phone width, tag click and chip removal work, focus stays in the search box while results update
 
 ## 4. Docs
 
