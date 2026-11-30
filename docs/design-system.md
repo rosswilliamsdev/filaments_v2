@@ -197,7 +197,11 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 - **Title:** Lora, `text-3xl`, `neutral-800`
 - **Metadata row:** created and updated dates (`font-mono`, `text-xs`, `neutral-500`), tags
 - **Body:** Markdown rendered on the server. Body text Inter `text-base` (or `text-lg`) in `neutral-700`; headings Lora; links `brand-600`, underlined; inline code and code blocks JetBrains Mono on `neutral-100`; blockquotes with a `brand-200` left border
-- **Nothing selected:** a quiet placeholder ("Select a filament to read it") in `neutral-500`
+- **Nothing selected:** a quiet placeholder ("Select a filament to read it") in `neutral-500`, desktop only
+- **Close:** a ghost "Close ×" button above the title (desktop); on a phone, "← Back to feed" instead
+- **Not found:** "This filament doesn't exist or was deleted" (`neutral-600`, centred) with a secondary "Back to the feed" button
+- **Tables and code blocks** scroll sideways inside their own box, so the page never does
+- **Phone (until step 16):** an open filament covers the feed (`fixed`, full screen, `surface-page`)
 
 ### Save indicator
 - Sits in the detail pane's metadata row, `text-xs`

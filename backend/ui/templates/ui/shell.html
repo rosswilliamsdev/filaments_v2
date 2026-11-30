@@ -7,8 +7,8 @@
 {% block body_class %}flex h-dvh flex-col{% endblock %}
 {% block header %}{% include "ui/partials/header.html" %}{% endblock %}
 {% block main %}
-<main class="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[380px_1fr]">
+<main class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[380px_1fr] md:grid-rows-[minmax(0,1fr)]">
   {% include "ui/partials/feed_pane.html" %}
-  {% include "ui/partials/detail_empty.html" %}
+  {% include "ui/partials/detail_pane.html" %}
 </main>
 {% endblock %}

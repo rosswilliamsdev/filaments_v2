@@ -91,8 +91,9 @@ def feed_url(
     add_tag: str | None = None,
     remove_tag: str | None = None,
     offset: int = 0,
+    path: str = "/",
 ) -> str:
-    """`/?q=…&tag=…`, with tags sorted and de-duplicated and empty parts left out."""
+    """`/?q=…&tag=…` (or `path?…`), tags sorted and de-duplicated, empty parts left out."""
     names = set(tags)
     if add_tag:
         names.add(add_tag)
@@ -104,7 +105,11 @@ def feed_url(
     pairs.extend(("tag", name) for name in sorted(names))
     if offset:
         pairs.append(("offset", offset))
-    return "/?" + urlencode(pairs) if pairs else "/"
+    return f"{path}?{urlencode(pairs)}" if pairs else path
+
+
+def filament_path(filament_id) -> str:
+    return f"/filaments/{filament_id}"
 
 
 # --- Excerpts ---------------------------------------------------------------------------

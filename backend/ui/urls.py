@@ -7,4 +7,5 @@ from ui.views import FeedView
 # added to edge/Caddyfile, or the tunnel answers it with 404.
 urlpatterns = [
     path("", FeedView.as_view(), name="home"),
+    path("filaments/<str:pk>", FeedView.as_view(), name="filament"),
 ]

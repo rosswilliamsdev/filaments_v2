@@ -458,6 +458,7 @@ dependencies = [
     { name = "django-tailwind-cli" },
     { name = "filaments-schemas" },
     { name = "gunicorn" },
+    { name = "markdown-it-py" },
     { name = "psycopg", extra = ["binary"] },
     { name = "whitenoise" },
 ]
@@ -470,6 +471,7 @@ requires-dist = [
     { name = "django-tailwind-cli", specifier = ">=4.0,<5" },
     { name = "filaments-schemas", editable = "schemas" },
     { name = "gunicorn", specifier = ">=23.0" },
+    { name = "markdown-it-py", specifier = ">=4.0,<5" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "whitenoise", specifier = ">=6.8,<7" },
 ]

@@ -12,6 +12,7 @@ dependencies = [
     "filaments-schemas",
     "django-tailwind-cli>=4.0,<5",
     "whitenoise>=6.8,<7",
+    "markdown-it-py>=4.0,<5",
 ]
 
 [tool.uv]

@@ -162,7 +162,12 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 
 ### 14. Detail pane + Markdown rendering
 - Title, Markdown body rendered on the server, tags, created/updated dates
-- Selected filament kept in the URL (`/filaments/<id>?q=...`), so refresh, back, and bookmarks restore the view
+- Selected filament kept in the URL (`/filaments/<id>?q=...`), so refresh, back, and bookmarks restore the view; the path is the open filament and the query the feed, so searching keeps it open
+- Clicking a card opens it beside the feed without reloading; the open card is highlighted (`aria-current`); tags in the pane filter the feed
+- Markdown via `markdown-it-py` with raw HTML off (only http/https/mailto/relative links; links to other sites open in a new tab; images are shown as links, never loaded)
+- Unknown or deleted ids: "This filament doesn't exist or was deleted", status 404, feed still works
+- A minimal phone overlay (the open filament covers the feed, with "Back to feed") until step 16
+- `/filaments/*` added to the edge allowlist (restart `edge` after editing the Caddyfile; it's read at start)
 
 ### 15. In-place editing + auto-save
 - Editable title and body, saved after about 1 second without typing; "Saving… / Saved" indicator
@@ -172,7 +177,7 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 **Done when:** Tests show that a failed save never silently loses edits.
 
 ### 16. Mobile layout + accessibility pass
-- Single column on small screens; feed first, tap to open detail
+- Single column on small screens; feed first, tap to open detail (replaces step 14's minimal overlay: focus moves to the opened filament, no scrolling behind it)
 - WCAG AA contrast, visible focus states, 44px tap targets
 - Review against the Vercel Web Interface Guidelines (`/web-interface-guidelines`)
 - **Deferred decision to settle here:** the single-column breakpoint

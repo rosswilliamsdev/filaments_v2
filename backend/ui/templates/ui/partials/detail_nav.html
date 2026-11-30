@@ -1,0 +1,7 @@
+{# Close (desktop) and Back to feed (phone). Refreshed out of band when the feed query changes. #}
+<div id="detail-nav" class="mb-6 flex justify-between gap-4 text-sm"{% if oob_links %} hx-swap-oob="true"{% endif %}>
+  <a href="{{ close_url }}" hx-get="{{ close_url }}" hx-target="#detail-pane" hx-push-url="true" hx-sync="#feed-search-form:queue all"
+     class="btn btn-ghost md:hidden">← Back to feed</a>
+  <a href="{{ close_url }}" hx-get="{{ close_url }}" hx-target="#detail-pane" hx-push-url="true" hx-sync="#feed-search-form:queue all"
+     class="btn btn-ghost ml-auto hidden md:inline-flex" aria-label="Close filament">Close ×</a>
+</div>

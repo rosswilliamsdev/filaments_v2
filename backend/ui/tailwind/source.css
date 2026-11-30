@@ -184,6 +184,50 @@
   .tag {
     @apply inline-flex items-center rounded-full bg-brand-100 px-2 py-1 text-xs font-medium text-brand-700;
   }
+
+  /* The rendered Markdown body in the detail pane (design-system: Detail pane). */
+  .markdown {
+    @apply text-base leading-relaxed text-neutral-700;
+    overflow-wrap: anywhere;
+  }
+  .markdown > * + * {
+    @apply mt-4;
+  }
+  .markdown :where(h1, h2, h3, h4, h5, h6) {
+    @apply mt-8 font-serif font-semibold text-neutral-800;
+  }
+  .markdown h1 { @apply text-2xl; }
+  .markdown h2 { @apply text-xl; }
+  .markdown :where(h3, h4, h5, h6) { @apply text-lg; }
+  .markdown a {
+    @apply text-brand-600 underline underline-offset-2 hover:text-brand-700;
+  }
+  .markdown :where(ul, ol) {
+    @apply space-y-1 pl-6;
+  }
+  .markdown ul { @apply list-disc; }
+  .markdown ol { @apply list-decimal; }
+  .markdown :where(li > ul, li > ol) { @apply mt-1; }
+  .markdown blockquote {
+    @apply border-l-4 border-brand-200 pl-4 text-neutral-600;
+  }
+  .markdown :not(pre) > code {
+    @apply rounded-sm bg-neutral-100 px-1 py-0.5 font-mono text-sm;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-md bg-neutral-100 p-4 font-mono text-sm;
+    overflow-wrap: normal;
+  }
+  .markdown table {
+    @apply block max-w-full overflow-x-auto text-sm;
+    border-collapse: collapse;
+  }
+  .markdown :where(th, td) {
+    @apply border border-neutral-200 px-3 py-1.5 text-left;
+  }
+  .markdown th { @apply bg-neutral-100 font-semibold; }
+  .markdown hr { @apply border-neutral-200; }
+  .markdown img { @apply max-w-full rounded-md; }
 }
 
 /* --- HTMX hooks: fade swapped content; respect reduced motion --------------------- */

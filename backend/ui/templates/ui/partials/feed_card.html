@@ -1,12 +1,16 @@
-<li>
-  <article class="rounded-md border border-neutral-200 bg-surface-raised p-4 shadow-sm transition-shadow hover:shadow-md">
-    <h2 class="font-serif text-lg font-semibold text-neutral-800">{{ card.filament.title }}</h2>
+{# One card; the title link covers the whole card, tags sit above it. #}
+<li id="card-{{ card.filament.pk }}"{% if oob_card %} hx-swap-oob="true"{% endif %}>
+  <article class="relative rounded-md border border-neutral-200 p-4 shadow-sm transition-shadow hover:shadow-md{% if card.selected %} border-l-4 border-l-brand-600 bg-brand-50{% else %} bg-surface-raised{% endif %}">
+    <h2 class="font-serif text-lg font-semibold text-neutral-800">
+      <a href="{{ card.url }}" hx-get="{{ card.url }}" hx-target="#detail-pane" hx-push-url="true" hx-sync="#feed-search-form:queue all"{% if card.selected %} aria-current="true"{% endif %}
+         class="after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-500">{{ card.filament.title }}</a>
+    </h2>
     {% if card.excerpt %}<p class="mt-1 line-clamp-2 text-sm text-neutral-600">{{ card.excerpt }}</p>{% endif %}
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <time datetime="{{ card.filament.created_at|date:'c' }}" class="font-mono text-xs text-neutral-500">{{ card.filament.created_at|date:"M j, Y" }}</time>
       {% for tag in card.tags %}
-        <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace"
-           class="tag hover:bg-brand-200">{{ tag.name }}</a>
+        <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:queue all"
+           class="tag relative z-10 hover:bg-brand-200">{{ tag.name }}</a>
       {% endfor %}
     </div>
   </article>

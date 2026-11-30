@@ -1,8 +1,8 @@
 <section id="feed-pane" aria-label="Filaments" class="flex min-h-0 flex-col border-neutral-200 bg-surface-raised md:border-r">
   {# A plain GET form (works without JavaScript); HTMX searches 300ms after typing stops. #}
-  {# Every feed request (box, form, tag links, chips) shares the form's sync queue, so a newer one replaces an older one in flight. #}
+  {# Every feed and detail request (box, form, cards, tags, chips, close) shares the form's sync queue: they run one at a time, in order, so each is built from the page the previous one left. #}
   <form id="feed-search-form" method="get" action="/" role="search" class="p-4"
-        hx-get="/" hx-target="#feed-results" hx-push-url="true" hx-sync="this:replace">
+        hx-get="/" hx-target="#feed-results" hx-push-url="true" hx-sync="this:queue all">
     <label for="feed-search" class="sr-only">Search filaments</label>
     {% include "ui/partials/feed_search_input.html" %}
     <div id="feed-tag-inputs">{% include "ui/partials/feed_tag_inputs.html" %}</div>

@@ -11,7 +11,7 @@ any device. One-time setup; about 20 minutes. The code side is in `compose.yaml`
  cloudflared ──▶ edge (allowlist) ──▶ mcp    /mcp, /.well-known/oauth-protected-resource/mcp
                                    └─▶ web    sign-in + OAuth: /accounts/login/, /o/authorize|token|revoke_token/,
                                               /.well-known/oauth-authorization-server
-                                   └─▶ web    web UI (login required): /, /static/{css,fonts,vendor}/
+                                   └─▶ web    web UI (login required): /, /filaments/<id>, /static/{css,fonts,vendor}/
                                    everything else (/api/, /admin/, /o/introspect/) → 404
 ```
 

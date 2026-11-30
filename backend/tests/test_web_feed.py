@@ -33,7 +33,7 @@ def make(title="Note", body="Some text", tags=(), minutes=0) -> Filament:
 
 
 def card_titles(html: str) -> list[str]:
-    return re.findall(r"<h2[^>]*>([^<]+)</h2>", html)
+    return re.findall(r"<h2[^>]*>\s*<a [^>]*>([^<]+)</a>", html)
 
 
 def get(client, query="", htmx=False, **headers):
@@ -96,8 +96,8 @@ def test_feed_links_share_the_search_sync_queue(web):
 
     html = get(web, "tag=music").text
 
-    links = re.findall(r"<a [^>]*hx-get=[^>]*>", html)
-    assert links and all('hx-sync="#feed-search-form:replace"' in link for link in links)
+    links = re.findall(r"<a [^>]*hx-target=\"#feed-results\"[^>]*>", html)
+    assert links and all('hx-sync="#feed-search-form:queue all"' in link for link in links)
 
 
 def test_htmx_history_cache_is_off(web):

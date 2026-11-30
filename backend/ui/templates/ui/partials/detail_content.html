@@ -1,0 +1,34 @@
+{% comment %}
+  Inside the detail pane: the open filament, the not-found message, or the placeholder.
+  Swapped in whole when a card, close or back link is clicked; on those requests it also
+  re-renders, out of band, the cards whose highlight changes.
+{% endcomment %}
+{% for card in oob_cards %}{% include "ui/partials/feed_card.html" with oob_card=True %}{% endfor %}
+{% if filament or missing %}
+  {# Below `md` this covers the feed (the minimal phone view; step 16 does the full one). #}
+  <div class="fixed inset-0 z-20 overflow-y-auto bg-surface-page md:static md:z-auto md:min-h-full">
+    <div class="mx-auto max-w-[720px] p-6 md:p-8">
+      {% include "ui/partials/detail_nav.html" %}
+      {% if filament %}
+        <article>
+          <h1 class="font-serif text-3xl font-semibold text-neutral-800">{{ filament.title }}</h1>
+          <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-neutral-500">
+            <span>Created <time datetime="{{ filament.created_at|date:'c' }}">{{ filament.created_at|date:"M j, Y, g:i A" }}</time></span>
+            {% if was_edited %}<span>Updated <time datetime="{{ filament.updated_at|date:'c' }}">{{ filament.updated_at|date:"M j, Y, g:i A" }}</time></span>{% endif %}
+          </div>
+          {% include "ui/partials/detail_tags.html" %}
+          <div class="markdown mt-6">{{ body_html }}</div>
+        </article>
+      {% else %}
+        <div class="mt-8 text-center" role="status">
+          <p class="text-neutral-600">This filament doesn't exist or was deleted.</p>
+          <a href="{{ close_url }}" hx-get="{{ close_url }}" hx-target="#detail-pane" hx-push-url="true" hx-sync="#feed-search-form:queue all" class="btn btn-secondary mt-3">Back to the feed</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="mx-auto hidden h-full max-w-[720px] items-center justify-center p-8 md:flex">
+    <p class="text-neutral-500">Select a filament to read it.</p>
+  </div>
+{% endif %}

@@ -26,10 +26,11 @@
 		reverse_proxy web:8000
 	}
 
-	# The web UI (every page needs a session; Django redirects to sign-in) and only its own
-	# static files: not /static/admin/ or the API docs' assets. Each new web UI path is
-	# added here deliberately, never a catch-all.
-	@webui path / /static/css/* /static/fonts/* /static/vendor/*
+	# The web UI (every page needs a session; Django redirects to sign-in): the feed at /,
+	# one filament at /filaments/<id>, and only its own static files: not /static/admin/ or
+	# the API docs' assets. Each new web UI path is added here deliberately, never a
+	# catch-all.
+	@webui path / /filaments/* /static/css/* /static/fonts/* /static/vendor/*
 	handle @webui {
 		reverse_proxy web:8000
 	}
