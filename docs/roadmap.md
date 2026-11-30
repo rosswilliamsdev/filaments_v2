@@ -154,10 +154,11 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 - ~~Deferred decision~~ settled: **`django-tailwind-cli`** with Tailwind v4 (tokens and components in `docs/design-system.md`)
 
 ### 13. Feed: list, infinite scroll, search
-- Newest first, 20 per page, the next page loads when the last card scrolls into view (`hx-trigger="revealed"`)
-- Search box with a 300ms debounce; clicking a tag filters the feed
+- Newest first, 20 per page, the next page loads when the last card scrolls into view (`hx-trigger="intersect once"`: `revealed` only watches window scrolling, and the feed scrolls inside its pane)
+- Search box with a 300ms debounce; clicking a tag adds it to the filters (removable chips; several tags must all match)
 - Search and filters kept in the URL with `hx-push-url`
 - Empty-feed and no-results states
+- Served by `/` itself (HTMX requests get partials), so the edge allowlist doesn't change
 
 ### 14. Detail pane + Markdown rendering
 - Title, Markdown body rendered on the server, tags, created/updated dates

@@ -1,0 +1,45 @@
+{% comment %}
+  The feed below the search box: chips, count, cards and the next-page sentinel, or an
+  empty / no-results / message state. Swapped in whole for each new search or filter.
+{% endcomment %}
+{% if oob %}
+  {# Keep the form's hidden tag inputs in step with the chips. #}
+  <div id="feed-tag-inputs" hx-swap-oob="true">{% include "ui/partials/feed_tag_inputs.html" %}</div>
+{% endif %}
+{% if oob_search %}{% include "ui/partials/feed_search_input.html" %}{% endif %}
+{% if chips %}
+  <ul class="mb-3 flex flex-wrap gap-2" aria-label="Active tag filters">
+    {% for chip in chips %}
+      <li>
+        <a href="{{ chip.url }}" hx-get="{{ chip.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace"
+           class="tag gap-1 hover:bg-brand-200" aria-label="Remove tag filter {{ chip.name }}">
+          {{ chip.name }} <span aria-hidden="true">×</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% if feed.error %}
+  <p class="mt-6 rounded-md bg-error-light px-3 py-2 text-sm text-error" role="status">{{ feed.error }}</p>
+  <p class="mt-3"><a href="{{ clear_url }}" hx-get="{{ clear_url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace" class="btn btn-secondary">Clear search</a></p>
+{% elif cards %}
+  <p class="mb-3 text-xs text-neutral-500" role="status">
+    {% if feed.is_filtered %}{{ total }} match{{ total|pluralize:"es" }}{% else %}{{ total }} filament{{ total|pluralize }}{% endif %}
+  </p>
+  <ol class="space-y-3" aria-label="Filaments, newest first">
+    {% include "ui/partials/feed_page.html" %}
+  </ol>
+{% elif feed.is_filtered %}
+  <div class="mt-8 text-center" role="status">
+    <p class="text-neutral-600">No filaments match.</p>
+    <a href="{{ clear_url }}" hx-get="{{ clear_url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace" class="btn btn-secondary mt-3">Clear search</a>
+  </div>
+{% elif total %}
+  {# Past the last page (an old link): there are filaments, just none this far down. #}
+  <div class="mt-8 text-center" role="status">
+    <p class="text-neutral-600">No more filaments.</p>
+    <a href="{{ clear_url }}" hx-get="{{ clear_url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace" class="btn btn-secondary mt-3">Back to the newest</a>
+  </div>
+{% else %}
+  <p class="mt-8 text-center text-neutral-500" role="status">No filaments yet. Dictate one to Claude and it will show up here.</p>
+{% endif %}

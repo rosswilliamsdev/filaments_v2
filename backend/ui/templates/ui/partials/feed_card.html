@@ -1,0 +1,13 @@
+<li>
+  <article class="rounded-md border border-neutral-200 bg-surface-raised p-4 shadow-sm transition-shadow hover:shadow-md">
+    <h2 class="font-serif text-lg font-semibold text-neutral-800">{{ card.filament.title }}</h2>
+    {% if card.excerpt %}<p class="mt-1 line-clamp-2 text-sm text-neutral-600">{{ card.excerpt }}</p>{% endif %}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <time datetime="{{ card.filament.created_at|date:'c' }}" class="font-mono text-xs text-neutral-500">{{ card.filament.created_at|date:"M j, Y" }}</time>
+      {% for tag in card.tags %}
+        <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:replace"
+           class="tag hover:bg-brand-200">{{ tag.name }}</a>
+      {% endfor %}
+    </div>
+  </article>
+</li>

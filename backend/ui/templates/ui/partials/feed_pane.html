@@ -1,10 +1,13 @@
 <section id="feed-pane" aria-label="Filaments" class="flex min-h-0 flex-col border-neutral-200 bg-surface-raised md:border-r">
-  <div class="p-4">
+  {# A plain GET form (works without JavaScript); HTMX searches 300ms after typing stops. #}
+  {# Every feed request (box, form, tag links, chips) shares the form's sync queue, so a newer one replaces an older one in flight. #}
+  <form id="feed-search-form" method="get" action="/" role="search" class="p-4"
+        hx-get="/" hx-target="#feed-results" hx-push-url="true" hx-sync="this:replace">
     <label for="feed-search" class="sr-only">Search filaments</label>
-    {# Wired up in step 13 (300ms debounced search). #}
-    <input id="feed-search" type="search" name="q" class="input" placeholder="Search filaments" disabled>
-  </div>
-  <div id="feed" class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-    <p class="mt-8 text-center text-neutral-500">No filaments yet. Dictate one to Claude and it will show up here.</p>
+    {% include "ui/partials/feed_search_input.html" %}
+    <div id="feed-tag-inputs">{% include "ui/partials/feed_tag_inputs.html" %}</div>
+  </form>
+  <div id="feed-results" class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+    {% include "ui/partials/feed_results.html" %}
   </div>
 </section>

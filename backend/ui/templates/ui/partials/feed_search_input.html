@@ -1,0 +1,6 @@
+{# The search box. It carries its own triggers so an out-of-band replacement keeps them. #}
+<input id="feed-search" type="search" name="q" class="input" placeholder="Search filaments"
+       value="{{ feed.q }}" autocomplete="off" enterkeyhint="search"
+       hx-get="/" hx-trigger="input changed delay:300ms, search" hx-include="closest form"
+       hx-target="#feed-results" hx-push-url="true" hx-sync="closest form:replace"{% if oob_search %}
+       hx-swap-oob="true"{% endif %}>

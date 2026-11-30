@@ -1,9 +1,10 @@
 from django.urls import path
 
-from ui.views import ShellView
+from ui.views import FeedView
 
-# Every view here needs a session (LoginRequiredMixin). Each new public path must also be
+# Every view here needs a session (ui.views.HtmxLoginRequiredMixin, so signed-out HTMX
+# requests reload at the login page). Each new public path must also be
 # added to edge/Caddyfile, or the tunnel answers it with 404.
 urlpatterns = [
-    path("", ShellView.as_view(), name="home"),
+    path("", FeedView.as_view(), name="home"),
 ]

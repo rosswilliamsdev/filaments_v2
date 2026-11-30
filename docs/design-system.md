@@ -181,7 +181,8 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 
 ### Feed pane
 - **Search box** pinned at the top of the pane (Input styles, full pane width, `type="search"`)
-- A list of feed cards, newest first, 20 per page; the last card loads the next page when revealed
+- **Active tag filters** as removable chips (Tag style with a ×) above the results, then a count line ("12 filaments" / "3 matches", `text-xs`, `neutral-500`, `role="status"`)
+- A list of feed cards, newest first, 20 per page; the next page loads when the last card scrolls into view
 - **Loading:** a small spinner (`brand-500`) at the bottom while the next page loads
 - **Empty feed:** a short prompt to dictate a first filament to Claude (`neutral-500`, centred)
 - **No results:** "No filaments match", with a secondary button to clear the search

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  {# No history snapshots: Back/Forward refetch the page, so the search box matches the results and note text never lands in sessionStorage. #}
+  <meta name="htmx-config" content='{"historyCacheSize": 0}'>
   <title>{% block title %}Filaments{% endblock %}</title>
   {% tailwind_css %}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>

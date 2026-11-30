@@ -41,3 +41,5 @@
 
 - After `/opsx:apply`, run one round of `/code-review`, verify and fix real findings with tests, and report false alarms.
 - Wait for "commit and push" (straight to main), then archive with `/opsx:archive`.
+
+> Archived 2026-11-29 with 3.3 and 7.1 still open: sign-in on the live site works (part of 7.1); the layout check and the phone check of Claude's connector are left to the user.

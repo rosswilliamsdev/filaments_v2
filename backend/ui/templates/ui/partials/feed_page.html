@@ -1,0 +1,9 @@
+{# One page of cards, then the sentinel that loads the next page when it scrolls into view. #}
+{% for card in cards %}{% include "ui/partials/feed_card.html" %}{% endfor %}
+{% if next_url %}
+  <li hx-get="{{ next_url }}" hx-trigger="intersect once" hx-swap="outerHTML" hx-target="this"
+      class="flex justify-center py-4">
+    <span class="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-500" aria-hidden="true"></span>
+    <span class="sr-only" role="status">Loading more filaments</span>
+  </li>
+{% endif %}

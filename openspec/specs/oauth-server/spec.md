@@ -2,7 +2,9 @@
 
 ## Purpose
 How claude.ai signs in to Filaments: Django (django-oauth-toolkit) is the OAuth authorization server, with a pre-registered Claude client, PKCE and resource-bound tokens, short-lived access and rotating refresh tokens, introspection reserved for the MCP server, and a login page protected by a per-address lockout.
+
 ## Requirements
+
 ### Requirement: Authorization server metadata
 The system SHALL publish RFC 8414 metadata at `/.well-known/oauth-authorization-server` with `issuer` equal to `FILAMENTS_PUBLIC_URL`, the authorization, token, revocation and introspection endpoints under that issuer, `code_challenge_methods_supported` containing `S256`, `grant_types_supported` including `authorization_code` and `refresh_token` but not `implicit` or `password`, `response_types_supported` of only `code`, and `scopes_supported` including `notes`. It SHALL NOT advertise a registration endpoint or client ID metadata document support.
 
@@ -101,7 +103,7 @@ Access tokens issued by the authorization server SHALL NOT be accepted by `/api/
 - **THEN** the response is 401
 
 ### Requirement: Login page with lockout
-The login page SHALL sign the user in with their Django username and password and work on a phone screen. After 10 failed sign-in attempts from one IP address, further attempts from that address SHALL be refused for 5 minutes after the most recent failure, with the message "Too many failed sign-ins. Try again in a few minutes.", even when the password is correct. Each attempt SHALL be counted before the password is checked, so concurrent attempts cannot exceed the limit, and each refused attempt SHALL restart the 5 minutes. A successful sign-in SHALL clear that address's count. The count SHALL be shared across all server workers. A request without a client address SHALL still be handled (counted under a shared placeholder address), never fail with a server error. A direct sign-in without a `next` destination SHALL land in the admin. Failed and refused attempts SHALL be logged with the IP address and username, never the password.
+The login page SHALL sign the user in with their Django username and password and work on a phone screen. After 10 failed sign-in attempts from one IP address, further attempts from that address SHALL be refused for 5 minutes after the most recent failure, with the message "Too many failed sign-ins. Try again in a few minutes.", even when the password is correct. Each attempt SHALL be counted before the password is checked, so concurrent attempts cannot exceed the limit, and each refused attempt SHALL restart the 5 minutes. A successful sign-in SHALL clear that address's count. The count SHALL be shared across all server workers. A request without a client address SHALL still be handled (counted under a shared placeholder address), never fail with a server error. A direct sign-in without a `next` destination SHALL land on the web UI at `/`. Failed and refused attempts SHALL be logged with the IP address and username, never the password.
 
 #### Scenario: Tenth failure locks
 - **WHEN** an address fails to sign in 10 times
@@ -126,6 +128,14 @@ The login page SHALL sign the user in with their Django username and password an
 #### Scenario: Password never logged
 - **WHEN** a sign-in fails
 - **THEN** the log names the address and username but not the password
+
+#### Scenario: Direct sign-in lands on the web UI
+- **WHEN** the user signs in at `/accounts/login/` without a `next` destination
+- **THEN** they are redirected to `/`
+
+#### Scenario: Claude's sign-in still returns to Claude
+- **WHEN** the user signs in during Claude's connector setup (with `next` set to the authorization request)
+- **THEN** they are returned to the authorization request, not the web UI
 
 ### Requirement: Public URL setting
 `FILAMENTS_PUBLIC_URL` SHALL set the issuer and default to `http://127.0.0.1:8000`. Redirect URIs SHALL be required to use `https` unless `DEBUG` is on. A value that does not start with `http://` or `https://` SHALL stop startup with an error naming the setting.
