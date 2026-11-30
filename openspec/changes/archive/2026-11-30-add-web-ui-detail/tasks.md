@@ -22,12 +22,12 @@
 
 ## 5. Browser check and docs
 
-- [ ] 5.1 Check in a browser (`manage.py tailwind runserver`, a few test filaments with Markdown): open cards, the highlight moves, back/forward/refresh restore filament + feed, search and tag clicks keep the filament open, close works, not-found pane for a deleted note, long code and tables don't widen the page, the phone overlay and "Back to feed" at phone width
+- [x] 5.1 Check in a browser (`manage.py tailwind runserver`, a few test filaments with Markdown): open cards, the highlight moves, back/forward/refresh restore filament + feed, search and tag clicks keep the filament open, close works, not-found pane for a deleted note, long code and tables don't widen the page, the phone overlay and "Back to feed" at phone width
 - [x] 5.2 Update CLAUDE.md (project status: step 14; `/filaments/<id>` in the public web UI paths in "Remote access"), `docs/remote-access.md` (allowlist), `docs/roadmap.md` step 14 (URL shape, renderer) and `docs/design-system.md` (Detail pane) if the built styling differs; verify links and commands in the edited sections
 
 ## 6. Integration check
 
-- [ ] 6.1 Deploy (`docker compose --profile public up -d --build`), curl `https://myfilaments.dev`: `/filaments/<uuid>` → 302, `/api/`, `/admin/`, `/o/introspect/` → 404; on the phone, sign in, open a real filament, and go back to the feed
+- [x] 6.1 Deploy (`docker compose --profile public up -d --build`), curl `https://myfilaments.dev`: `/filaments/<uuid>` → 302, `/api/`, `/admin/`, `/o/introspect/` → 404; on the phone, sign in, open a real filament, and go back to the feed
 
 ## Workflow follow-up
 

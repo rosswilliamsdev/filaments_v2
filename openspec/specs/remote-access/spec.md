@@ -6,7 +6,7 @@ How Filaments is reachable from the internet: a Cloudflare Tunnel to a Caddy edg
 ## Requirements
 
 ### Requirement: Only the MCP endpoint and sign-in are public
-The `edge` service SHALL be the only service the tunnel reaches. It SHALL forward `/mcp` and `/.well-known/oauth-protected-resource` (and paths under it) to the MCP server; `/.well-known/oauth-authorization-server`, `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, `/accounts/login/`, `/accounts/logout/` and `/accounts/signed-in/` to Django; the web UI's home page `/` and its own static files under `/static/css/`, `/static/fonts/` and `/static/vendor/` to Django; and SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
+The `edge` service SHALL be the only service the tunnel reaches. It SHALL forward `/mcp` and `/.well-known/oauth-protected-resource` (and paths under it) to the MCP server; `/.well-known/oauth-authorization-server`, `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, `/accounts/login/`, `/accounts/logout/` and `/accounts/signed-in/` to Django; the web UI's home page `/`, its filament pages under `/filaments/`, and its own static files under `/static/css/`, `/static/fonts/` and `/static/vendor/` to Django; and SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
 
 #### Scenario: API unreachable from outside
 - **WHEN** a request for `/api/filaments` or `/api/health` arrives through the edge
@@ -31,6 +31,14 @@ The `edge` service SHALL be the only service the tunnel reaches. It SHALL forwar
 #### Scenario: Web UI reachable behind login
 - **WHEN** a signed-out browser opens `/` through the edge
 - **THEN** it is redirected to `/accounts/login/?next=/`, and the stylesheet under `/static/` that page links loads with status 200
+
+#### Scenario: Filament page reachable behind login
+- **WHEN** a signed-out browser opens `/filaments/<id>` through the edge
+- **THEN** it is redirected to `/accounts/login/` with that page as `next`
+
+#### Scenario: Only the filament pages are added
+- **WHEN** a request for `/filaments` without an id, or for `/api/filaments/<id>`, arrives through the edge
+- **THEN** the response is 404
 
 ### Requirement: The tunnel runs only where it's wanted
 The `cloudflared` service SHALL run only when the `public` Compose profile is enabled; the `mcp` and `edge` services SHALL run only with the `remote` or `public` profile, so a plain `docker compose up` runs only the database and Django. `cloudflared` SHALL take its credentials from `CLOUDFLARE_TUNNEL_TOKEN` in `.env`, and SHALL be the only service that connects to the internet. No service SHALL publish a port beyond `127.0.0.1`.
