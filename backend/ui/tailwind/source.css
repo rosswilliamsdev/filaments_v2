@@ -184,6 +184,39 @@
   .tag {
     @apply inline-flex items-center rounded-full bg-brand-100 px-2 py-1 text-xs font-medium text-brand-700;
   }
+  .btn-danger {
+    @apply bg-error text-white hover:brightness-90 active:brightness-75;
+  }
+  .btn-danger-ghost {
+    @apply bg-transparent text-error hover:bg-error-light;
+  }
+  /* In-place editing (design-system: In-place editing fields): reads as plain text at rest,
+     a border on hover and focus. The text style comes from the read view's classes. */
+  .edit-field {
+    @apply -mx-2 block w-[calc(100%+1rem)] rounded-md border border-transparent bg-transparent px-2 py-1
+      transition-colors duration-(--duration-fast) hover:border-neutral-200 focus:border-brand-500
+      focus:bg-surface-input;
+  }
+  /* A field the server refused (aria-invalid is set by the editor script). */
+  .input[aria-invalid="true"],
+  .edit-field[aria-invalid="true"] {
+    @apply border-error bg-error-light;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-error empty:hidden;
+  }
+  /* Save indicator states (design-system: Save indicator). */
+  .status-saved {
+    @apply text-success;
+  }
+  .status-error {
+    @apply rounded-sm bg-error-light px-1.5 py-0.5 text-error;
+  }
+  /* The delete confirmation (design-system: Dialog), a native popover above the phone overlay. */
+  .confirm-dialog {
+    @apply m-auto w-[min(30rem,calc(100vw-2rem))] rounded-lg border border-neutral-200 bg-surface-overlay p-6
+      text-neutral-800 shadow-lg backdrop:bg-neutral-900/40;
+  }
 
   /* The rendered Markdown body in the detail pane (design-system: Detail pane). */
   .markdown {

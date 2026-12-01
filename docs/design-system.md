@@ -202,21 +202,26 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 - **Not found:** "This filament doesn't exist or was deleted" (`neutral-600`, centred) with a secondary "Back to the feed" button
 - **Tables and code blocks** scroll sideways inside their own box, so the page never does
 - **Phone (until step 16):** an open filament covers the feed (`fixed`, full screen, `surface-page`)
+- **Actions (read view):** a secondary "Edit" button and a destructive ghost "Delete" button below the tags. In edit mode the row above the fields holds the save indicator on the left and "Delete" plus a primary "Done" on the right
 
 ### Save indicator
-- Sits in the detail pane's metadata row, `text-xs`
+- Sits at the start of the editor's action row (`#save-status`), `font-mono` `text-xs`, a polite live region (`role="status"`)
 - **Saving…:** `neutral-500`
-- **Saved:** `success`
-- **Not saved, retrying:** `error` on `error-light`, with `role="status"` so screen readers hear it
+- **Saved:** `success` (`.status-saved`)
+- **Not saved, retrying… / Not saved / refused / changed elsewhere:** `error` on `error-light` (`.status-error`); after the fifth failed attempt a small ghost "Retry" button follows the text
 - Never disappears while edits are unsaved
 
 ### In-place editing fields
-- Title and body read as plain text until focused: no visible border at rest, a 1px `brand-500` border and focus ring on focus
-- Body textarea grows with its content (CSS `field-sizing: content` where the browser supports it; a minimum of 3 rows otherwise). No custom JavaScript.
-- Same type styles as the read view, so focusing a field doesn't make the text jump
+- "Edit" swaps the read view for the fields in the same pane; "Done" swaps back (step 15)
+- Title and body read as plain text until hovered or focused (`.edit-field`): no visible border at rest, a 1px `neutral-200` border on hover, `brand-500` border, `surface-input` background and the focus ring on focus
+- Same type styles as the read view (title Lora `text-3xl`; body Inter `text-base`, `leading-relaxed`, `neutral-700`), so switching to edit mode doesn't make the text jump. The body shows the raw Markdown
+- Body textarea grows with its content (CSS `field-sizing: content` where the browser supports it; a 12rem minimum with its own scroll otherwise)
+- **Tags:** one standard `.input` in `font-mono` `text-sm` ("printing, shelf-brackets"), a hint below ("Separate tags with commas; up to 8."), and the normalized saved tags as tag pills under it
+- **Refused value:** the field gets the error style (`aria-invalid`) and the message below it in `error`, `text-sm`
+- Labels: the title's is visually hidden; Tags and "Body (Markdown)" are visible `text-sm` labels
 
 ### Button
-- **Variants:** primary (`brand-600` bg, white text), secondary (`brand-100` bg, `brand-700` text), ghost (transparent bg, `brand-600` text), destructive (`error` bg, white text)
+- **Variants:** primary (`brand-600` bg, white text), secondary (`brand-100` bg, `brand-700` text), ghost (transparent bg, `brand-600` text), destructive (`error` bg, white text: `.btn-danger`), destructive ghost (transparent bg, `error` text: `.btn-danger-ghost`)
 - **Sizes:** sm (h-8, `text-sm`), md (h-10, `text-base`), lg (h-12, `text-lg`). In the single-column layout every button is at least 44px tall.
 - **States:** hover (darken one step, `duration-fast`), active (darken 15%), disabled (`neutral-300` bg, `neutral-500` text, no pointer events), focus-visible ring
 - **Radius:** `radius-md`; **font:** Inter, `font-medium`
@@ -237,9 +242,9 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 - The same page serves Claude's OAuth sign-in on the phone, so it must work at phone width with no header
 
 ### Dialog
-- Only if the delete UX needs one (deferred). Native `<dialog>`.
-- **Overlay:** `neutral-900` at 40% opacity; **background:** `surface-overlay`; **radius:** `radius-lg`; **shadow:** `shadow-lg`; **max width:** 480px; **padding:** `spacing-6`
-- **Header:** Lora `text-xl`; **actions:** right-aligned, primary + secondary buttons
+- Used for the delete confirmation (step 15): a native `popover` (`.confirm-dialog`), so Esc and a click outside cancel without any script
+- **Overlay:** `neutral-900` at 40% opacity; **background:** `surface-overlay`; **radius:** `radius-lg`; **shadow:** `shadow-lg`; **max width:** 480px (less the side margins on a phone); **padding:** `spacing-6`
+- **Header:** Lora `text-xl`; **actions:** right-aligned, secondary "Cancel" + destructive "Yes, delete"
 
 ## Accessibility
 
@@ -271,6 +276,5 @@ WCAG AA, per the frontend planning doc.
 
 These are open in `docs/frontend-planning-doc.md` and affect this design; settle them in the roadmap step that needs them, not here:
 - Exact breakpoint for the single-column layout (step 16)
-- Tag editing UI, if tags become editable (step 15)
-- Delete UX, and so whether the Dialog is needed (step 15)
-- Whether the web UI can create filaments, and so a "new filament" button (step 15)
+
+_Settled in step 15 (2026-11-30): tags are edited as one comma-separated field; delete asks in a Dialog (no trash view); the web UI doesn't create filaments, so there is no "new filament" button._

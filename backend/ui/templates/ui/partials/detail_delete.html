@@ -1,0 +1,13 @@
+{% comment %}
+  Delete with a confirmation step: a native popover (no script; Esc or a click outside cancels).
+  Soft delete: kept 30 days, then purged; the web UI has no trash view.
+{% endcomment %}
+<button type="button" popovertarget="delete-confirm" class="btn btn-danger-ghost">Delete</button>
+<div id="delete-confirm" popover role="dialog" aria-labelledby="delete-confirm-title" class="confirm-dialog">
+  <p id="delete-confirm-title" class="font-serif text-xl font-semibold">Delete this filament?</p>
+  <p class="mt-1 text-sm text-neutral-600">“{{ filament.title }}” leaves the feed. It can be recovered for 30 days, then it's gone for good.</p>
+  <div class="mt-5 flex justify-end gap-2">
+    <button type="button" popovertarget="delete-confirm" popovertargetaction="hide" class="btn btn-secondary">Cancel</button>
+    <button type="button" hx-post="{{ delete_url }}" hx-target="#detail-pane" hx-include="#feed-next-offset" hx-sync="#feed-search-form:queue all" class="btn btn-danger">Yes, delete</button>
+  </div>
+</div>

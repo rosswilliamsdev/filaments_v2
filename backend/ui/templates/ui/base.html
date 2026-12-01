@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   {# No history snapshots: Back/Forward refetch the page, so the search box matches the results and note text never lands in sessionStorage. #}
-  {# A 404 (filament not found) is swapped in like any page; other 4xx/5xx keep HTMX's default. #}
-  <meta name="htmx-config" content='{"historyCacheSize": 0, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "404", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}, {"code": "...", "swap": false}]}'>
+  {# 404 (filament not found), 409 (changed elsewhere) and 422 (a refused field) are swapped like any page; other 4xx/5xx keep HTMX's default. #}
+  <meta name="htmx-config" content='{"historyCacheSize": 0, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "404", "swap": true, "error": false}, {"code": "409", "swap": true, "error": false}, {"code": "422", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}, {"code": "...", "swap": false}]}'>
   <title>{% block title %}Filaments{% endblock %}</title>
   {% tailwind_css %}
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/editor.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}min-h-dvh{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block header %}{% endblock %}

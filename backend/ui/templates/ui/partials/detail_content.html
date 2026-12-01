@@ -1,5 +1,6 @@
 {% comment %}
-  Inside the detail pane: the open filament, the not-found message, or the placeholder.
+  Inside the detail pane: the open filament (read view, or the editor when `editor` is set),
+  the not-found message, or the placeholder.
   Swapped in whole when a card, close or back link is clicked; on those requests it also
   re-renders, out of band, the cards whose highlight changes.
 {% endcomment %}
@@ -9,7 +10,9 @@
   <div class="fixed inset-0 z-20 overflow-y-auto bg-surface-page md:static md:z-auto md:min-h-full">
     <div class="mx-auto max-w-[720px] p-6 md:p-8">
       {% include "ui/partials/detail_nav.html" %}
-      {% if filament %}
+      {% if filament and editor %}
+        {% include "ui/partials/detail_editor.html" %}
+      {% elif filament %}
         <article>
           <h1 class="font-serif text-3xl font-semibold text-neutral-800">{{ filament.title }}</h1>
           <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-neutral-500">
@@ -17,6 +20,10 @@
             {% if was_edited %}<span>Updated <time datetime="{{ filament.updated_at|date:'c' }}">{{ filament.updated_at|date:"M j, Y, g:i A" }}</time></span>{% endif %}
           </div>
           {% include "ui/partials/detail_tags.html" %}
+          <div class="mt-4 flex gap-2">
+            <button type="button" hx-get="{{ edit_url }}" hx-target="#detail-pane" hx-sync="#feed-search-form:queue all" class="btn btn-secondary">Edit</button>
+            {% include "ui/partials/detail_delete.html" %}
+          </div>
           <div class="markdown mt-6">{{ body_html }}</div>
         </article>
       {% else %}

@@ -83,3 +83,85 @@ def test_soft_delete_returns_filament():
 
     assert deleted.deleted_at is not None
     assert not Filament.objects.filter(pk=filament.pk).exists()
+
+
+# --- Web editor saves (step 15) ----------------------------------------------------------
+
+
+def edit(filament, changes, version):
+    return services.save_web_edit(filament.pk, changes, expected_updated_at=version)
+
+
+def test_web_edit_with_the_current_version_saves():
+    filament = create()
+
+    result = edit(filament, {"title": "New"}, filament.updated_at)
+
+    assert result.written and result.filament.title == "New"
+    assert Filament.objects.get(pk=filament.pk).title == "New"
+
+
+def test_web_edit_with_a_stale_version_is_a_conflict_and_writes_nothing():
+    filament = create()
+    stale = filament.updated_at
+    services.update_filament(filament, {"body": "Claude's addition"})
+
+    with pytest.raises(services.FilamentConflict) as caught:
+        edit(filament, {"title": "Mine"}, stale)
+
+    current = Filament.objects.get(pk=filament.pk)
+    assert (current.title, current.body) == ("Album cover ideas", "Claude's addition")
+    assert caught.value.current.body == "Claude's addition"
+
+
+def test_web_edit_of_unchanged_values_writes_nothing():
+    filament = create(tags=["music", "art"])
+    before = filament.updated_at
+
+    for changes in (
+        {"title": "Album cover ideas"},
+        {"body": "Matte sleeve"},
+        {"tags": ["music", "art"]},
+    ):
+        assert not edit(filament, changes, before).written
+
+    assert Filament.objects.get(pk=filament.pk).updated_at == before
+
+
+def test_unchanged_web_edit_with_a_stale_version_is_not_written_or_refused():
+    filament = create()
+    stale = filament.updated_at
+    services.update_filament(filament, {"title": "New"})
+
+    result = edit(filament, {"title": "New"}, stale)
+
+    assert not result.written
+
+
+def test_web_edit_of_a_deleted_filament_raises_not_found():
+    filament = create()
+    services.soft_delete_filament(filament)
+
+    with pytest.raises(Filament.DoesNotExist):
+        edit(filament, {"title": "x"}, filament.updated_at)
+
+
+def test_api_update_of_unchanged_values_still_moves_updated_at():
+    filament = create()
+    before = filament.updated_at
+
+    services.update_filament(filament, {"title": "Album cover ideas"})
+
+    assert Filament.objects.get(pk=filament.pk).updated_at > before
+
+
+def test_update_writes_only_the_sent_columns():
+    # Review finding: a stale instance must not put back a field changed meanwhile.
+    filament = create()
+    stale_copy = Filament.objects.get(pk=filament.pk)
+    services.update_filament(filament, {"body": "Web edit"})
+
+    services.update_filament(stale_copy, {"title": "Claude's title"})
+
+    current = Filament.objects.get(pk=filament.pk)
+    assert (current.title, current.body) == ("Claude's title", "Web edit")

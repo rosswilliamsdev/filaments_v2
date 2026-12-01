@@ -7,6 +7,8 @@
     {% include "ui/partials/feed_search_input.html" %}
     <div id="feed-tag-inputs">{% include "ui/partials/feed_tag_inputs.html" %}</div>
   </form>
+  {# Announces a deletion from the detail pane; cleared by the next search. #}
+  <p id="feed-notice" role="status" aria-live="polite" class="mx-4 mb-3 rounded-md bg-success-light px-3 py-2 text-sm text-success empty:hidden"></p>
   <div id="feed-results" class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
     {% include "ui/partials/feed_results.html" %}
   </div>

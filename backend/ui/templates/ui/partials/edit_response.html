@@ -1,0 +1,9 @@
+{% comment %}
+  The answer to one save: out-of-band pieces only (the field itself is never replaced, so the
+  cursor and newer keystrokes are untouched). `state`: saved | invalid | conflict | gone.
+{% endcomment %}
+<span id="save-status" hx-swap-oob="innerHTML">{% if state == "saved" %}<span class="status-saved">Saved</span>{% elif state == "invalid" %}<span class="status-error">Not saved: fix the {{ field }}</span>{% elif state == "conflict" %}<span class="status-error">Changed elsewhere. Copy your text, then <a href="{{ read_url }}" hx-get="{{ read_url }}" hx-target="#detail-pane" hx-sync="#feed-search-form:queue all" class="underline">reload</a>.</span>{% elif state == "gone" %}<span class="status-error">This filament was deleted elsewhere. Your text is still here to copy.</span>{% endif %}</span>
+<span id="error-{{ field }}" hx-swap-oob="innerHTML">{{ error|default:"" }}</span>
+{% if version %}<input type="hidden" id="edit-version" name="version" value="{{ version }}" hx-swap-oob="true">{% endif %}
+{% if saved_tags is not None %}<span id="tags-saved" hx-swap-oob="innerHTML">{% include "ui/partials/edit_saved_tags.html" with names=saved_tags %}</span>{% endif %}
+{% if card %}{% include "ui/partials/feed_card.html" with oob_card=True %}{% endif %}

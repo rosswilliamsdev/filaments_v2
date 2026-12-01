@@ -75,10 +75,13 @@ Design tokens are defined in the Tailwind config so the whole UI draws from one 
 ## Deferred Decisions
 _Settled: the Tailwind wrapper is `django-tailwind-cli` (roadmap step 12, 2026-11-29)._
 
-- Whether tags are editable in the web UI (title and body are), and the tag editing UI
-- Whether the web UI can create new filaments (the data model's `source: "web"` allows it), or capture stays Claude-only
-- Delete UX: confirmation step and access to soft-deleted filaments
-- Save-failure retry limits and what happens after repeated failures
+_Settled for step 15 (2026-11-30):_
+- _Tags are editable, as one comma-separated text field normalized by the shared rules._
+- _The web UI doesn't create filaments; capture stays with Claude._
+- _Delete asks for confirmation ("Delete this filament?"); there is no trash view, and recovery within the 30 days is a manual admin task._
+- _A failed save is tried 5 times in all (gaps of 2, 4, 8 and 16 seconds), then shows "Not saved" with a Retry button; the edits stay on screen, and leaving asks first._
+- _An edit made elsewhere (by Claude) while the editor is open is detected by version and never overwritten._
+
 - Exact breakpoint for the single-column layout
 
 ## References

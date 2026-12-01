@@ -1,0 +1,10 @@
+{% comment %}
+  The infinite-scroll sentinel. Its hidden offset is sent with a delete from the pane, so the
+  response can move it back by one (the list on the server shifted).
+{% endcomment %}
+<li id="feed-more" hx-get="{{ next_url }}" hx-trigger="intersect once" hx-swap="outerHTML" hx-target="this"{% if oob_more %} hx-swap-oob="true"{% endif %}
+    class="flex justify-center py-4">
+  <input type="hidden" id="feed-next-offset" name="next_offset" value="{{ next_offset }}">
+  <span class="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-500" aria-hidden="true"></span>
+  <span class="sr-only" role="status">Loading more filaments</span>
+</li>

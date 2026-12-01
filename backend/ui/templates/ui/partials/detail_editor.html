@@ -1,0 +1,40 @@
+{% comment %}
+  Edit mode: each field saves on its own about 1s after typing stops and when it loses focus
+  (openspec web-ui "Auto-save"). A save swaps nothing itself: its response updates, out of band,
+  #save-status, the field's #error-<field>, #edit-version, the card and #tags-saved.
+  The script (static js/editor.js) adds Saving…, retries and the leave-without-saving guard.
+  Pane controls send no query: the server takes the feed state from the page URL.
+{% endcomment %}
+<div id="detail-editor" data-editor>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p id="save-status" role="status" aria-live="polite" class="min-h-5 font-mono text-xs text-neutral-500"></p>
+    <div class="flex gap-2">
+      {% include "ui/partials/detail_delete.html" %}
+      <button type="button" hx-get="{{ read_url }}" hx-target="#detail-pane" hx-sync="#feed-search-form:queue all" class="btn btn-primary">Done</button>
+    </div>
+  </div>
+  <input type="hidden" id="edit-version" name="version" value="{{ editor.version }}">
+
+  <label for="edit-title" class="sr-only">Title</label>
+  <input id="edit-title" name="title" type="text" value="{{ editor.title }}" autocomplete="off" spellcheck="true"
+         aria-describedby="error-title" data-autosave
+         hx-post="{{ edit_url }}" hx-trigger="input changed delay:1s, change, filaments:retry" hx-include="#edit-version" hx-swap="none" hx-sync="#feed-search-form:queue all"
+         class="edit-field mt-4 font-serif text-3xl font-semibold text-neutral-800">
+  <p id="error-title" class="field-error"></p>
+
+  <label for="edit-tags" class="mt-5 block text-sm font-medium text-neutral-700">Tags</label>
+  <input id="edit-tags" name="tags" type="text" value="{{ editor.tags_text }}" autocomplete="off" spellcheck="false"
+         placeholder="printing, shelf-brackets" aria-describedby="tags-hint error-tags tags-saved" data-autosave
+         hx-post="{{ edit_url }}" hx-trigger="input changed delay:1s, change, filaments:retry" hx-include="#edit-version" hx-swap="none" hx-sync="#feed-search-form:queue all"
+         class="input mt-1 font-mono text-sm">
+  <p id="tags-hint" class="mt-1 text-xs text-neutral-500">Separate tags with commas; up to 8.</p>
+  <p id="error-tags" class="field-error"></p>
+  <p id="tags-saved" class="mt-2 flex flex-wrap gap-2" aria-label="Saved tags">{% include "ui/partials/edit_saved_tags.html" with names=editor.tags %}</p>
+
+  <label for="edit-body" class="mt-5 block text-sm font-medium text-neutral-700">Body <span class="font-normal text-neutral-500">(Markdown)</span></label>
+  <textarea id="edit-body" name="body" rows="14" spellcheck="true" aria-describedby="error-body" data-autosave
+            hx-post="{{ edit_url }}" hx-trigger="input changed delay:1s, change, filaments:retry" hx-include="#edit-version" hx-swap="none" hx-sync="#feed-search-form:queue all"
+            class="edit-field mt-1 min-h-48 text-base leading-relaxed text-neutral-700 [field-sizing:content]">
+{{ editor.body }}</textarea>{# The newline after the tag is dropped by the HTML parser, so a body's own leading newline survives. #}
+  <p id="error-body" class="field-error"></p>
+</div>

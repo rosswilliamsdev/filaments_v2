@@ -170,9 +170,12 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 - `/filaments/*` added to the edge allowlist (restart `edge` after editing the Caddyfile; it's read at start)
 
 ### 15. In-place editing + auto-save
-- Editable title and body, saved after about 1 second without typing; "Saving… / Saved" indicator
-- On failure: edits stay on screen, "Not saved, retrying", automatic retry
-- **Deferred decisions to settle here:** whether tags are editable, retry limits, delete UX, and whether the web UI can create filaments
+- "Edit" turns the open filament's title, tags and Markdown body into fields in the same pane; "Done" shows the rendered result. Each field saves about 1 second after typing stops and when it loses focus; "Saving… / Saved" indicator; the feed card follows
+- On failure: edits stay on screen, "Not saved, retrying", 5 attempts in all (2, 4, 8, 16 s gaps), then "Not saved" + Retry; leaving the filament or the page with unsaved edits asks first (`ui/static/js/editor.js`, the one hand-written script)
+- Refused values (empty title or body, >8 tags) are never saved and show their reason by the field
+- Each save carries the version it edited: a filament Claude changed meanwhile is never overwritten ("Changed elsewhere", 409)
+- `/filaments/<id>/edit` and `/delete` (already covered by `/filaments/*` at the edge); `/static/js/*` added to the edge allowlist
+- ~~Deferred decisions~~ settled 2026-11-30: **tags editable** as one comma-separated field; **no web create** (capture stays with Claude); **delete asks for confirmation**, no trash view; **retry 5 times**, then a Retry button; edits made elsewhere are **detected, not overwritten**
 
 **Done when:** Tests show that a failed save never silently loses edits.
 
@@ -192,3 +195,15 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 - Export all filaments to Markdown
 - Move from the laptop to Railway or a VPS
 - Attachments (PRD open question #6)
+
+---
+
+## Waiting on you: checks by hand
+
+Steps whose last checks need a person, a browser, a phone or the live server. Tick them here (or in the change's `tasks.md`) as they're done.
+
+- [ ] **Step 11:** the 7-day dictation log (`docs/acceptance.md`)
+- [ ] **Step 12** (archived with these open): the shell at desktop width and at 375px (panes side by side vs. stacked, no sideways scroll, focus rings, 44px header buttons); from the phone, sign in at `https://myfilaments.dev/` and run acceptance check 2 in Claude to confirm the connector still works
+- [ ] **Step 15, deploy:** `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/static/js/editor.js` → 200, `/filaments/<uuid>/edit` → 302 to login, `/api/`, `/admin/`, `/o/introspect/` → 404
+- [ ] **Step 15, browser:** Edit, then change the title, tags and body (Saving… → Saved; the card follows; Done shows the rendered body). Empty the title, and enter 9 tags (message by the field, nothing saved). Stop `web` mid-edit (`docker compose stop web`): "Not saved, retrying…", then after 5 tries "Not saved" + Retry; start it again and press Retry → Saved. With a failed save, click another card / Close / Done (asked first; Stay keeps the text) and reload the tab (browser asks). Edit the same filament from Claude while the editor is open, then type (→ "Changed elsewhere", nothing overwritten). Delete → Cancel; Delete → Yes (pane closes, card gone, count and "Deleted …" notice, Back doesn't reopen it)
+- [ ] **Step 15, phone:** open a filament, Edit, change the body, Done; Delete → Yes

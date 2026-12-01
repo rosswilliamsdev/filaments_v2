@@ -4,6 +4,8 @@ Input is already validated and normalized by the `schemas` package. Each write r
 in one transaction so a filament is never stored without the tags it was sent with.
 """
 
+import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -26,18 +28,68 @@ def create_filament(data: FilamentCreate, *, source: Filament.Source) -> Filamen
     return filament
 
 
+class FilamentConflict(Exception):
+    """The filament changed since the version the web editor edited."""
+
+    def __init__(self, current: Filament):
+        super().__init__("Filament changed since this version")
+        self.current = current
+
+
+def _differs(filament: Filament, changes: dict[str, Any]) -> bool:
+    for field in ("title", "body"):
+        if field in changes and changes[field] != getattr(filament, field):
+            return True
+    if "tags" in changes:
+        stored = sorted(filament.tags.values_list("name", flat=True))
+        return sorted(changes["tags"]) != stored
+    return False
+
+
 @transaction.atomic
 def update_filament(filament: Filament, changes: dict[str, Any]) -> Filament:
-    """Apply only the fields that were sent (see `FilamentUpdate.changes()`)."""
+    """Apply only the fields that were sent (see `FilamentUpdate.changes()`).
+
+    Writes only those columns (and `updated_at`), so a concurrent write to another field,
+    for example a web edit landing while the API handles Claude's PATCH, isn't put back.
+    """
     for field in ("title", "body"):
         if field in changes:
             setattr(filament, field, changes[field])
     # Always save: a tags-only change touches only the join table, and updated_at
     # (auto_now) should still move.
-    filament.save()
+    filament.save(update_fields=[f for f in ("title", "body") if f in changes] + ["updated_at"])
     if "tags" in changes:
         filament.tags.set(_tags_for(changes["tags"]))
     return filament
+
+
+@dataclass(frozen=True)
+class WebEdit:
+    filament: Filament
+    written: bool  # False: every sent value already matched, nothing was written
+
+
+@transaction.atomic
+def save_web_edit(
+    filament_id: uuid.UUID, changes: dict[str, Any], *, expected_updated_at: datetime
+) -> WebEdit:
+    """One web editor save (roadmap step 15), checked against the version it edited.
+
+    The row is locked. If every sent value equals the stored one, nothing is written,
+    whatever the version (so a repeated or retried save is harmless); the caller must not
+    then hand out the current version, which the editor may not have seen. Otherwise a
+    stale `expected_updated_at` raises `FilamentConflict` and nothing is written. A
+    filament deleted meanwhile raises `Filament.DoesNotExist`.
+    """
+    filament = Filament.objects.select_for_update().filter(pk=filament_id).first()
+    if filament is None:
+        raise Filament.DoesNotExist(f"Filament {filament_id} not found")
+    if not _differs(filament, changes):
+        return WebEdit(filament, written=False)
+    if filament.updated_at != expected_updated_at:
+        raise FilamentConflict(filament)
+    return WebEdit(update_filament(filament, changes), written=True)
 
 
 def soft_delete_filament(filament: Filament) -> Filament:

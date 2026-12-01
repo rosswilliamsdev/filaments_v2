@@ -6,13 +6,15 @@ from urllib.parse import quote, urlsplit
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
-from django.http import HttpResponse
-from django.shortcuts import render
+from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
+from django.shortcuts import redirect, render
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
 from django.views import View
 
+from filaments import services
 from filaments.models import Filament
 from filaments.queries import search_filaments
+from ui.editing import parse_field, parse_version, tags_text
 from ui.feed import PAGE_SIZE, excerpt, feed_url, filament_path, parse_params
 from ui.markdown import render as render_markdown
 
@@ -29,13 +31,17 @@ _EDIT_GRACE = timedelta(minutes=1)
 class HtmxLoginRequiredMixin(LoginRequiredMixin):
     """Login required; a signed-out HTMX request reloads the whole page at the login form.
 
-    A plain 302 would make HTMX swap the login form into part of the page.
+    A plain 302 would make HTMX swap the login form into part of the page. A signed-out
+    HTMX save or delete gets a bare 401 instead: a redirect would replace the page, and
+    any unsaved text in the editor with it (the editor script says "Signed out").
     """
 
     def handle_no_permission(self):
         request = self.request
         if request.user.is_authenticated or not request.headers.get("HX-Request"):
             return super().handle_no_permission()
+        if request.method != "GET":
+            return HttpResponse(status=401)
         current = urlsplit(request.headers.get("HX-Current-URL", ""))
         back_to = current.path + (f"?{current.query}" if current.query else "") or "/"
         login = redirect_to_login(back_to, self.get_login_url(), REDIRECT_FIELD_NAME)
@@ -56,6 +62,53 @@ def _current_open_id(request) -> uuid.UUID | None:
     path = urlsplit(request.headers.get("HX-Current-URL", "")).path
     match = _OPEN_PATH.fullmatch(path)
     return _as_uuid(match.group(1)) if match else None
+
+
+def _is_partial(request) -> bool:
+    """An HTMX request for part of the page (a history restore wants the whole page)."""
+    return bool(request.headers.get("HX-Request")) and not request.headers.get(
+        "HX-History-Restore-Request"
+    )
+
+
+def _current_url(request) -> str:
+    current = urlsplit(request.headers.get("HX-Current-URL", ""))
+    return current.path + (f"?{current.query}" if current.query else "")
+
+
+def _pane_feed(request, pk):
+    """The feed state for a request from inside the detail pane.
+
+    Edit, Done, Delete, saves and Reload send no query of their own (so they never go
+    stale after a search): they keep the feed query of the page showing that same
+    filament. Anything with its own query, or from another page, uses its own.
+    """
+    if request.GET or not _is_partial(request):
+        return parse_params(request.GET)
+    current = urlsplit(request.headers.get("HX-Current-URL", ""))
+    match = _OPEN_PATH.fullmatch(current.path)
+    if match is None or _as_uuid(match.group(1)) != _as_uuid(pk):
+        return parse_params(request.GET)
+    return parse_params(QueryDict(current.query))
+
+
+def _positive_int(value) -> int | None:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def _never_cached(response):
+    # One URL gives different bodies by these headers (history restores also send
+    # HX-Request and want the whole page), and every page is behind a session: never
+    # cache any of it.
+    patch_vary_headers(
+        response, ["HX-Request", "HX-History-Restore-Request", "HX-Target", "HX-Current-URL"]
+    )
+    add_never_cache_headers(response)
+    return response
 
 
 def _find(filament_id: uuid.UUID | None) -> Filament | None:
@@ -83,15 +136,14 @@ class FeedView(HtmxLoginRequiredMixin, View):
     """
 
     def get(self, request, pk=None):
-        feed = parse_params(request.GET)
-        is_partial = bool(request.headers.get("HX-Request")) and not request.headers.get(
-            "HX-History-Restore-Request"
-        )
+        is_partial = _is_partial(request)
+        to_pane = is_partial and request.headers.get("HX-Target") == "detail-pane"
+        feed = _pane_feed(request, pk) if to_pane and pk is not None else parse_params(request.GET)
         filament = _find(_as_uuid(pk)) if pk is not None else None
         missing = pk is not None and filament is None
         status = 404 if missing else 200
 
-        if is_partial and request.headers.get("HX-Target") == "detail-pane":
+        if to_pane:
             response = self._detail_response(request, feed, pk, filament, status)
         elif is_partial:
             open_id = filament.pk if filament else _current_open_id(request)
@@ -104,15 +156,7 @@ class FeedView(HtmxLoginRequiredMixin, View):
                 **self._detail(feed, filament, missing),
             }
             response = render(request, "ui/shell.html", context, status=status)
-
-        # One URL gives different bodies by these headers (history restores also send
-        # HX-Request and want the whole page), and every page is behind a session: never
-        # cache any of it.
-        patch_vary_headers(
-            response, ["HX-Request", "HX-History-Restore-Request", "HX-Target", "HX-Current-URL"]
-        )
-        add_never_cache_headers(response)
-        return response
+        return _never_cached(response)
 
     # --- Responses -----------------------------------------------------------------------
 
@@ -154,7 +198,9 @@ class FeedView(HtmxLoginRequiredMixin, View):
             path = filament_path(quote(pk, safe=""))
         else:
             path = "/"
-        response["HX-Push-Url"] = feed_url(feed.q, feed.tags, path=path)
+        url = feed_url(feed.q, feed.tags, path=path)
+        # Reopening what's already shown (Done, Reload, the open card again) adds no entry.
+        response["HX-Replace-Url" if url == _current_url(request) else "HX-Push-Url"] = url
         return response
 
     # --- Context -------------------------------------------------------------------------
@@ -168,6 +214,7 @@ class FeedView(HtmxLoginRequiredMixin, View):
             "cards": [self._card(filament, feed, open_id) for filament in page],
             "total": total,
             "next_url": feed_url(feed.q, feed.tags, offset=end) if end < total else None,
+            "next_offset": end,
             **self._filters(feed),
         }
 
@@ -199,7 +246,124 @@ class FeedView(HtmxLoginRequiredMixin, View):
             "close_url": feed_url(feed.q, feed.tags),
         }
         if filament:
+            detail["read_url"] = filament_path(filament.pk)
+            detail["edit_url"] = f"{filament_path(filament.pk)}/edit"
+            detail["delete_url"] = f"{filament_path(filament.pk)}/delete"
             detail["body_html"] = render_markdown(filament.body)
             detail["was_edited"] = filament.updated_at - filament.created_at > _EDIT_GRACE
             detail["tags"] = _tag_links(filament, feed)
         return detail
+
+
+class FilamentEditView(HtmxLoginRequiredMixin, View):
+    """`/filaments/<id>/edit`: GET swaps the editor into the pane; POST saves one field.
+
+    A save swaps nothing itself (`hx-swap="none"`); its response is out-of-band pieces
+    only: the status line, the field's error, the new version, the card and, for tags,
+    the normalized names. See openspec web-ui "Auto-save".
+    """
+
+    def get(self, request, pk):
+        feed = _pane_feed(request, pk)
+        filament = _find(_as_uuid(pk))
+        if not _is_partial(request):
+            # Editing needs the script; without HTMX, show the filament.
+            path = filament_path(filament.pk if filament else quote(pk, safe=""))
+            return _never_cached(redirect(feed_url(feed.q, feed.tags, path=path)))
+        context = {"feed": feed, **FeedView._detail(feed, filament, filament is None)}
+        if filament:
+            names = sorted(tag.name for tag in filament.tags.all())
+            context["editor"] = {
+                "title": filament.title,
+                "tags_text": tags_text(names),
+                "tags": names,
+                "body": filament.body,
+                "version": filament.updated_at.isoformat(),
+            }
+        status = 200 if filament else 404
+        response = render(request, "ui/partials/detail_content.html", context, status=status)
+        return _never_cached(response)
+
+    def post(self, request, pk):
+        edit = parse_field(request.POST)
+        version = parse_version(request.POST.get("version"))
+        if edit is None or version is None:
+            return _never_cached(HttpResponseBadRequest())
+        feed = _pane_feed(request, pk)
+        context = {"field": edit.field, "read_url": filament_path(quote(pk, safe=""))}
+        if edit.error:
+            return self._respond(request, {**context, "state": "invalid", "error": edit.error}, 422)
+        filament_id = _as_uuid(pk)
+        try:
+            if filament_id is None:
+                raise Filament.DoesNotExist
+            result = services.save_web_edit(filament_id, edit.changes, expected_updated_at=version)
+        except Filament.DoesNotExist:
+            return self._respond(request, {**context, "state": "gone"}, 404)
+        except services.FilamentConflict:
+            return self._respond(request, {**context, "state": "conflict"}, 409)
+        filament = _find(filament_id)
+        context.update(state="saved", card=FeedView._card(filament, feed, filament.pk))
+        if result.written:
+            # Only a write hands out the new version: after a no-op the editor keeps the
+            # one it has, which may be older than the row (a later save then conflicts).
+            context["version"] = filament.updated_at.isoformat()
+        if edit.field == "tags":
+            context["saved_tags"] = sorted(tag.name for tag in filament.tags.all())
+        return self._respond(request, context, 200)
+
+    @staticmethod
+    def _respond(request, context, status):
+        response = render(request, "ui/partials/edit_response.html", context, status=status)
+        return _never_cached(response)
+
+
+class FilamentDeleteView(HtmxLoginRequiredMixin, View):
+    """`POST /filaments/<id>/delete`: soft-delete, close the pane, drop the card."""
+
+    def post(self, request, pk):
+        feed = _pane_feed(request, pk)
+        feed_home = feed_url(feed.q, feed.tags)
+        filament = _find(_as_uuid(pk))
+        if not _is_partial(request):
+            if filament:
+                services.soft_delete_filament(filament)
+            response = redirect(feed_home)
+            response.status_code = 303  # see other: the feed, by GET
+            return _never_cached(response)
+        if filament is None:
+            context = {"feed": feed, **FeedView._detail(feed, None, True)}
+            response = render(request, "ui/partials/detail_content.html", context, status=404)
+            return _never_cached(response)
+
+        # Was its card among the loaded ones? Then the scroll sentinel's offset moves back
+        # by one, or the next page would skip a filament. (model_copy doesn't validate,
+        # so the limit can exceed the API's 100.)
+        loaded_until = _positive_int(request.POST.get("next_offset"))
+        was_loaded = False
+        if loaded_until and feed.params is not None:
+            page, _ = search_filaments(
+                feed.params.model_copy(update={"offset": 0, "limit": loaded_until})
+            )
+            was_loaded = filament.pk in {item.pk for item in page}
+
+        services.soft_delete_filament(filament)
+        context = {"feed": feed, **FeedView._detail(feed, None, False), "deleted": filament}
+        if feed.params is not None:
+            _, total = search_filaments(feed.params.model_copy(update={"offset": 0, "limit": 1}))
+            context["total"] = total
+            if total == 0:
+                # The feed's empty or no-results state replaces the (now empty) list.
+                context.update(FeedView._results(FeedView(), feed, None), oob_results=True)
+            elif was_loaded:
+                # A sentinel means more remained than were loaded, so one still remains.
+                offset = loaded_until - 1
+                context.update(
+                    more_moved=True,
+                    next_offset=offset,
+                    next_url=feed_url(feed.q, feed.tags, offset=offset),
+                )
+        response = render(request, "ui/partials/delete_response.html", context)
+        # Back shouldn't return to a filament that no longer exists.
+        response["HX-Replace-Url"] = feed_home
+        return _never_cached(response)

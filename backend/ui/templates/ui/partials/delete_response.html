@@ -1,0 +1,14 @@
+{% comment %}
+  After a delete from the pane: the pane closes (placeholder), and out of band the card goes,
+  the count follows the feed (or, if nothing is left, the whole results show their empty
+  state), and the feed announces it.
+{% endcomment %}
+{% include "ui/partials/detail_content.html" %}
+<li id="card-{{ deleted.pk }}" hx-swap-oob="delete"></li>
+{% if oob_results %}
+  <div id="feed-results" hx-swap-oob="innerHTML">{% include "ui/partials/feed_results.html" %}</div>
+{% elif total is not None %}
+  <span id="feed-count" hx-swap-oob="innerHTML">{% include "ui/partials/feed_count.html" %}</span>
+{% endif %}
+{% if more_moved %}{% include "ui/partials/feed_more.html" with oob_more=True %}{% endif %}
+<span id="feed-notice" hx-swap-oob="innerHTML">Deleted “{{ deleted.title }}”.</span>
