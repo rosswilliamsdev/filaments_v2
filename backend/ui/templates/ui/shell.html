@@ -4,6 +4,7 @@
   `md` is a placeholder until roadmap step 16 settles the breakpoint.
   Each pane is its own partial so steps 13-14 can swap them with HTMX.
 {% endcomment %}
+{% block title %}{{ page_title|default:"Filaments" }}{% endblock %}
 {% block body_class %}flex h-dvh flex-col{% endblock %}
 {% block header %}{% include "ui/partials/header.html" %}{% endblock %}
 {% block main %}

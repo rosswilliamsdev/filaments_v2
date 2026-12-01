@@ -77,8 +77,10 @@
   /* Semantic */
   --color-error: #dc2626;
   --color-error-light: #fef2f2;
+  --color-error-strong: #b91c1c; /* red text on light backgrounds (5.9:1 on error-light) */
   --color-success: #16a34a;
   --color-success-light: #f0fdf4;
+  --color-success-strong: #15803d; /* green text (5.0:1 on white, 4.8:1 on success-light) */
   --color-warning: #d97706;
   --color-warning-light: #fffbeb;
   --color-info: #2563eb;
@@ -137,6 +139,17 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgb(125 103 80 / 0.15); /* brand-600, faint */
+  }
+  /* No rubber-banding with a mouse or trackpad; phones keep pull-to-refresh. */
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+  /* No double-tap-zoom delay on controls (zoom itself stays available). */
+  a, button, input, textarea, select, label, summary {
+    touch-action: manipulation;
   }
   body {
     @apply bg-surface-page font-sans text-base text-neutral-700 antialiased;
@@ -149,7 +162,7 @@
     outline-offset: 2px;
   }
   ::placeholder {
-    color: var(--color-neutral-500);
+    color: var(--color-neutral-600); /* neutral-500 is 4.4:1 on surface-input */
     opacity: 1;
   }
 }
@@ -188,7 +201,7 @@
     @apply bg-error text-white hover:brightness-90 active:brightness-75;
   }
   .btn-danger-ghost {
-    @apply bg-transparent text-error hover:bg-error-light;
+    @apply bg-transparent text-error hover:bg-error-light hover:text-error-strong;
   }
   /* In-place editing (design-system: In-place editing fields): reads as plain text at rest,
      a border on hover and focus. The text style comes from the read view's classes. */
@@ -203,14 +216,40 @@
     @apply border-error bg-error-light;
   }
   .field-error {
-    @apply mt-1 text-sm text-error empty:hidden;
+    @apply mt-1 text-sm text-error-strong empty:hidden;
   }
   /* Save indicator states (design-system: Save indicator). */
   .status-saved {
-    @apply text-success;
+    @apply text-success-strong;
   }
   .status-error {
-    @apply rounded-sm bg-error-light px-1.5 py-0.5 text-error;
+    @apply rounded-sm bg-error-light px-1.5 py-0.5 text-error-strong;
+  }
+  /* Single-column layout (below md, 768px): 44px touch targets. Fields are 16px there
+     (no iOS zoom on focus): the only smaller one, the tags field, says `text-base md:text-sm`. */
+  @media (width < 48rem) {
+    .btn,
+    .input,
+    .edit-field {
+      min-height: 2.75rem;
+    }
+    /* Tags and chips keep their look; an invisible box 44px tall takes the tap. It grows
+       only 4px sideways (half the 8px gap), so neighbours never overlap, and 11px up and
+       down, inside the 12px above a card's tag row. */
+    .tag-hit {
+      position: relative;
+    }
+    .tag-hit::after {
+      content: "";
+      position: absolute;
+      inset: 50% -0.25rem auto;
+      height: 2.75rem;
+      transform: translateY(-50%);
+    }
+    /* The feed is inert under an open filament: nothing to skip to. */
+    body:has([data-pane-open]) .skip-link {
+      display: none;
+    }
   }
   /* The delete confirmation (design-system: Dialog), a native popover above the phone overlay. */
   .confirm-dialog {

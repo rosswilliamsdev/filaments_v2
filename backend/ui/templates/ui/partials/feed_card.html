@@ -10,7 +10,7 @@
       <time datetime="{{ card.filament.created_at|date:'c' }}" class="font-mono text-xs text-neutral-500">{{ card.filament.created_at|date:"M j, Y" }}</time>
       {% for tag in card.tags %}
         <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:queue all"
-           class="tag relative z-10 hover:bg-brand-200">{{ tag.name }}</a>
+           class="tag tag-hit relative z-10 hover:bg-brand-200">{{ tag.name }}</a>
       {% endfor %}
     </div>
   </article>

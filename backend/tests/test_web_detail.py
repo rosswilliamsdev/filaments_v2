@@ -65,7 +65,8 @@ def test_full_page_shows_the_filament_and_the_feed(web):
     assert response.status_code == 200
     html = response.text
     assert "<html" in html and 'id="feed-pane"' in html
-    assert '<h1 class="font-serif text-3xl' in html and ">Shelf brackets</h1>" in html
+    assert '<h1 id="detail-title" tabindex="-1" class="font-serif text-3xl' in html
+    assert ">Shelf brackets</h1>" in html
     assert "<strong>2 kilos</strong>" in html
     assert f'id="card-{other.pk}"' in html  # the feed is there too
     assert "HX-History-Restore-Request" in response["Vary"]
@@ -298,7 +299,7 @@ def test_phone_overlay_and_placeholder(web):
     open_ = web.get(path(shelf)).text
 
     assert "hidden h-full max-w-[720px] items-center justify-center p-8 md:flex" in empty
-    assert "fixed inset-0 z-20" in open_ and "Back to feed" in open_
+    assert "fixed inset-x-0 top-14 bottom-0 z-20" in open_ and "Back to feed" in open_
 
 
 # --- Code-review fixes -------------------------------------------------------------------
@@ -352,10 +353,15 @@ def test_missing_filament_pushes_its_canonical_url(web):
     assert response["HX-Push-Url"] == f"/filaments/{missing}?tag=a&tag=b"
 
 
-def test_pane_tags_are_labels_on_a_phone(web):
+def test_pane_tags_close_and_filter_on_a_phone(web):
+    # Step 14 showed labels on a phone; step 16 makes them close the filament and filter.
     shelf = make("Shelf brackets", tags=["printing"])
 
     html = web.get(path(shelf), headers=DETAIL).text
 
-    assert '<span class="tag md:hidden">printing</span>' in html
-    assert 'class="tag hidden hover:bg-brand-200 md:inline-flex">printing</a>' in html
+    phone = re.search(
+        r'<a [^>]*class="tag tag-hit hover:bg-brand-200 md:hidden">printing</a>', html
+    )
+    assert phone and 'hx-target="#detail-pane"' in phone.group(0)
+    assert 'href="/?tag=printing"' in phone.group(0)
+    assert 'class="tag tag-hit hidden hover:bg-brand-200 md:inline-flex">printing</a>' in html

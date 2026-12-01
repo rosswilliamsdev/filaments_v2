@@ -24,9 +24,9 @@
 
   <label for="edit-tags" class="mt-5 block text-sm font-medium text-neutral-700">Tags</label>
   <input id="edit-tags" name="tags" type="text" value="{{ editor.tags_text }}" autocomplete="off" spellcheck="false"
-         placeholder="printing, shelf-brackets" aria-describedby="tags-hint error-tags tags-saved" data-autosave
+         placeholder="printing, shelf-brackets…" aria-describedby="tags-hint error-tags tags-saved" data-autosave
          hx-post="{{ edit_url }}" hx-trigger="input changed delay:1s, change, filaments:retry" hx-include="#edit-version" hx-swap="none" hx-sync="#feed-search-form:queue all"
-         class="input mt-1 font-mono text-sm">
+         class="input mt-1 font-mono text-base md:text-sm">
   <p id="tags-hint" class="mt-1 text-xs text-neutral-500">Separate tags with commas; up to 8.</p>
   <p id="error-tags" class="field-error"></p>
   <p id="tags-saved" class="mt-2 flex flex-wrap gap-2" aria-label="Saved tags">{% include "ui/partials/edit_saved_tags.html" with names=editor.tags %}</p>

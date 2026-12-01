@@ -82,7 +82,9 @@ _Settled for step 15 (2026-11-30):_
 - _A failed save is tried 5 times in all (gaps of 2, 4, 8 and 16 seconds), then shows "Not saved" with a Retry button; the edits stay on screen, and leaving asks first._
 - _An edit made elsewhere (by Claude) while the editor is open is detected by version and never overwritten._
 
-- Exact breakpoint for the single-column layout
+_Settled for step 16 (2026-11-30): the single-column breakpoint is 768px (Tailwind `md`)._
+
+No deferred decisions remain open.
 
 ## References
 - Vercel Web Interface Guidelines: https://vercel.com/design/guidelines

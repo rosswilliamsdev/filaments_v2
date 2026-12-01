@@ -8,6 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
 from django.views import View
 
@@ -154,6 +155,7 @@ class FeedView(HtmxLoginRequiredMixin, View):
                 "feed": feed,
                 **self._results(feed, open_id),
                 **self._detail(feed, filament, missing),
+                "send_title": False,  # the shell sets <title> in <head>
             }
             response = render(request, "ui/shell.html", context, status=status)
         return _never_cached(response)
@@ -191,6 +193,14 @@ class FeedView(HtmxLoginRequiredMixin, View):
                 oob_cards.append(self._card(previous, feed, None))
         context["oob_cards"] = oob_cards
         response = render(request, "ui/partials/detail_content.html", context, status=status)
+        if pk is None and self._feed_changes(request, feed):
+            # Closing to another feed (a tag tapped in a filament on a phone): the feed
+            # beside the pane follows, in the same response.
+            response.content += render_to_string(
+                "ui/partials/feed_results_oob.html",
+                {"feed": feed, **self._results(feed, None)},
+                request,
+            ).encode()
         # Canonical in every case, a missing filament too (the URL it was asked for).
         if filament:
             path = filament_path(filament.pk)
@@ -202,6 +212,12 @@ class FeedView(HtmxLoginRequiredMixin, View):
         # Reopening what's already shown (Done, Reload, the open card again) adds no entry.
         response["HX-Replace-Url" if url == _current_url(request) else "HX-Push-Url"] = url
         return response
+
+    @staticmethod
+    def _feed_changes(request, feed) -> bool:
+        """Whether this request's feed query differs from the page's (canonically)."""
+        current = parse_params(QueryDict(urlsplit(request.headers.get("HX-Current-URL", "")).query))
+        return feed_url(feed.q, feed.tags) != feed_url(current.q, current.tags)
 
     # --- Context -------------------------------------------------------------------------
 
@@ -244,6 +260,15 @@ class FeedView(HtmxLoginRequiredMixin, View):
             "missing": missing,
             "filament": filament,
             "close_url": feed_url(feed.q, feed.tags),
+            # The document title; pane responses carry it as <title> (`send_title`).
+            "page_title": (
+                f"{filament.title} · Filaments"
+                if filament
+                else "Not found · Filaments"
+                if missing
+                else "Filaments"
+            ),
+            "send_title": True,
         }
         if filament:
             detail["read_url"] = filament_path(filament.pk)

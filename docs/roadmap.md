@@ -180,10 +180,11 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 **Done when:** Tests show that a failed save never silently loses edits.
 
 ### 16. Mobile layout + accessibility pass
-- Single column on small screens; feed first, tap to open detail (replaces step 14's minimal overlay: focus moves to the opened filament, no scrolling behind it)
-- WCAG AA contrast, visible focus states, 44px tap targets
-- Review against the Vercel Web Interface Guidelines (`/web-interface-guidelines`)
-- **Deferred decision to settle here:** the single-column breakpoint
+- Single column below 768px; feed first, tap to open detail: the filament replaces the feed under the header, the feed stays loaded but `inert`, nothing scrolls behind it; tags in an open filament close it and filter the feed
+- Focus follows the pane (title on open, title field on Edit, back to the card on close); "Skip to filaments"; page titles name the open filament
+- WCAG AA contrast (new `error-strong` / `success-strong` text tokens, darker placeholders; a test checks every text/background pair), visible focus states, 44px tap targets, 16px fields on phones
+- Reviewed against the Vercel Web Interface Guidelines (what's deliberately skipped: the step's design.md)
+- ~~Deferred decision~~ settled 2026-11-30: the breakpoint is **768px** (`md`)
 
 ---
 
@@ -207,3 +208,6 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [ ] **Step 15, deploy:** `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/static/js/editor.js` → 200, `/filaments/<uuid>/edit` → 302 to login, `/api/`, `/admin/`, `/o/introspect/` → 404
 - [ ] **Step 15, browser:** Edit, then change the title, tags and body (Saving… → Saved; the card follows; Done shows the rendered body). Empty the title, and enter 9 tags (message by the field, nothing saved). Stop `web` mid-edit (`docker compose stop web`): "Not saved, retrying…", then after 5 tries "Not saved" + Retry; start it again and press Retry → Saved. With a failed save, click another card / Close / Done (asked first; Stay keeps the text) and reload the tab (browser asks). Edit the same filament from Claude while the editor is open, then type (→ "Changed elsewhere", nothing overwritten). Delete → Cancel; Delete → Yes (pane closes, card gone, count and "Deleted …" notice, Back doesn't reopen it)
 - [ ] **Step 15, phone:** open a filament, Edit, change the body, Done; Delete → Yes
+- [ ] **Step 16, deploy:** `docker compose --profile public up -d --build` (no edge change; if step 15 isn't deployed yet, do its deploy and edge restart instead, which covers both)
+- [ ] **Step 16, phone (or 375px in devtools):** open a filament and go back: the feed keeps its scroll; while open, the feed can't be scrolled or reached; a tag in the filament closes it and filters; every button, tag and chip is easy to tap; focusing a field doesn't zoom; long code and tables scroll inside their box
+- [ ] **Step 16, keyboard and screen reader:** Tab from the top reaches "Skip to filaments"; Enter on a card puts focus on the title; Close returns to the card; Edit → title field, Done → title; Delete puts focus on Cancel, Esc returns to Delete. A VoiceOver (phone) or NVDA (PC) pass over open, edit, "Saved" being announced, and delete

@@ -18,7 +18,7 @@
     {% for chip in chips %}
       <li>
         <a href="{{ chip.url }}" hx-get="{{ chip.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:queue all"
-           class="tag gap-1 hover:bg-brand-200" aria-label="Remove tag filter {{ chip.name }}">
+           class="tag tag-hit gap-1 hover:bg-brand-200" aria-label="Remove tag filter {{ chip.name }}">
           {{ chip.name }} <span aria-hidden="true">×</span>
         </a>
       </li>
@@ -26,7 +26,7 @@
   </ul>
 {% endif %}
 {% if feed.error %}
-  <p class="mt-6 rounded-md bg-error-light px-3 py-2 text-sm text-error" role="status">{{ feed.error }}</p>
+  <p class="mt-6 rounded-md bg-error-light px-3 py-2 text-sm text-error-strong" role="status">{{ feed.error }}</p>
   <p class="mt-3"><a href="{{ clear_url }}" hx-get="{{ clear_url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:queue all" class="btn btn-secondary">Clear search</a></p>
 {% elif cards %}
   <p id="feed-count" class="mb-3 text-xs text-neutral-500" role="status">{% include "ui/partials/feed_count.html" %}</p>

@@ -1,0 +1,9 @@
+{% comment %}
+  A whole new feed, out of band, for a pane request that also changes the feed (a tag tapped in
+  an open filament on a phone closes it and filters). The form's tag inputs, the search box and
+  the notice are refreshed beside it, not nested inside, as for any results response.
+{% endcomment %}
+<div id="feed-results" hx-swap-oob="innerHTML">{% include "ui/partials/feed_results.html" %}</div>
+<div id="feed-tag-inputs" hx-swap-oob="true">{% include "ui/partials/feed_tag_inputs.html" %}</div>
+{% include "ui/partials/feed_search_input.html" with oob_search=True %}
+<span id="feed-notice" hx-swap-oob="innerHTML"></span>

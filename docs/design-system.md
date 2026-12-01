@@ -47,8 +47,8 @@ All colours are defined once in the Tailwind theme (`backend/ui/tailwind/source.
 | `neutral-200` | `#e7e5e4` | Borders, pane divider |
 | `neutral-300` | `#d6d3d1` | Disabled states |
 | `neutral-400` | `#a8a29e` | Disabled text (decorative only) |
-| `neutral-500` | `#78716c` | Secondary text, metadata, placeholders |
-| `neutral-600` | `#57534e` | Body text |
+| `neutral-500` | `#78716c` | Secondary text, metadata |
+| `neutral-600` | `#57534e` | Body text, placeholders |
 | `neutral-700` | `#44403c` | Strong body text |
 | `neutral-800` | `#292524` | Headings |
 | `neutral-900` | `#1c1917` | Primary text |
@@ -56,10 +56,12 @@ All colours are defined once in the Tailwind theme (`backend/ui/tailwind/source.
 ### Semantic
 | Token | Value | Usage |
 |---|---|---|
-| `error` | `#dc2626` | Error states ("Not saved, retrying"), destructive actions |
+| `error` | `#dc2626` | Destructive buttons (fill, or text on white), error borders |
 | `error-light` | `#fef2f2` | Error background |
-| `success` | `#16a34a` | Success states ("Saved") |
+| `error-strong` | `#b91c1c` | Red **text**: status errors, field errors, the feed's and the login page's error messages (5.9:1 on `error-light`; `error` there is only 4.4:1) |
+| `success` | `#16a34a` | Success fills and icons only (3.3:1 on white: never small text) |
 | `success-light` | `#f0fdf4` | Success background |
+| `success-strong` | `#15803d` | Green **text**: "Saved", the "Deleted …" notice (5.0:1 on white, 4.8:1 on `success-light`) |
 | `warning` | `#d97706` | Warning states (icons and large text only) |
 | `warning-light` | `#fffbeb` | Warning background |
 | `info` | `#2563eb` | Info states |
@@ -152,7 +154,9 @@ Desktop-first design, after Day One's desktop app:
 - **Split pane (desktop):** the feed on the left, the detail pane on the right, filling the viewport height. Each pane scrolls on its own. The feed is a fixed-width column (about 360–400px) on `surface-raised` with a 1px `neutral-200` divider; the detail pane takes the rest on `surface-page`.
 - **Header:** above both panes, full width (see Components).
 - **Reading width:** the detail pane's content is capped at `720px` and centred in the pane, so long Markdown bodies stay readable on wide screens.
-- **Small screens:** below the breakpoint the split pane collapses to a single column. The feed shows first; tapping a filament opens its detail, with a back link to the feed. The exact breakpoint is deferred (see below).
+- **Small screens:** below **768px** (Tailwind `md`, settled in step 16) the split pane collapses to a single column. The feed shows first; tapping a filament opens it over the feed, below the header (Sign out stays reachable), with "← Back to feed". The feed stays loaded underneath with its scroll position but is `inert` (`ui/static/js/pane.js`), and the open filament scrolls on its own (`overscroll-behavior: contain`).
+- **Focus:** opening a filament moves focus to its title; Edit to the title field; closing (or deleting) back to that filament's card, else the search box. A "Skip to filaments" link is the first thing in the header.
+- **Touch (below 768px):** buttons and fields at least 44px tall; tags and chips keep their look with an invisible 44px hit area (`.tag-hit`); fields at least 16px (no iOS zoom); `touch-action: manipulation`; zoom is never disabled.
 
 **Writing the CSS:** Tailwind's breakpoint prefixes are `min-width`, so write the single-column layout as the unprefixed base and add the split pane at the breakpoint prefix. That keeps one layout per size without overrides.
 
@@ -228,7 +232,7 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 
 ### Input
 - **Background:** `surface-input`; **border:** 1px `neutral-200`, on focus 1px `brand-500` plus focus ring
-- **Radius:** `radius-md`; **font:** Inter `text-base`; **placeholder:** `neutral-500`
+- **Radius:** `radius-md`; **font:** Inter `text-base`; **placeholder:** `neutral-600` (`neutral-500` is 4.4:1 on `surface-input`)
 - **States:** default, focus, error (`error` border + `error-light` bg, message below in `error`), disabled (`neutral-100` bg)
 - Used by the search box and the login form
 
@@ -275,6 +279,6 @@ WCAG AA, per the frontend planning doc.
 ## Deferred Decisions
 
 These are open in `docs/frontend-planning-doc.md` and affect this design; settle them in the roadmap step that needs them, not here:
-- Exact breakpoint for the single-column layout (step 16)
+_Settled in step 16 (2026-11-30): the single-column breakpoint is 768px (`md`)._
 
 _Settled in step 15 (2026-11-30): tags are edited as one comma-separated field; delete asks in a Dialog (no trash view); the web UI doesn't create filaments, so there is no "new filament" button._

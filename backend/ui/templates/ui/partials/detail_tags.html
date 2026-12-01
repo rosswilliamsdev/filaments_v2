@@ -1,14 +1,16 @@
 {% comment %}
-  The open filament's tags. From `md` up they filter the feed beside it; on a phone the feed is
-  hidden under the filament, so they are plain labels there (step 16 revisits this).
+  The open filament's tags. From `md` up they filter the feed beside it and the filament stays
+  open; below `md` the feed is hidden under the filament, so they close it and filter (the pane
+  request returns the new feed out of band). One link per width.
   Refreshed out of band when the feed query changes.
 {% endcomment %}
 <ul id="detail-tags" class="mt-3 flex flex-wrap gap-2" aria-label="Tags"{% if oob_links %} hx-swap-oob="true"{% endif %}>
   {% for tag in tags %}
     <li>
-      <span class="tag md:hidden">{{ tag.name }}</span>
+      <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#detail-pane" hx-push-url="true" hx-sync="#feed-search-form:queue all"
+         class="tag tag-hit hover:bg-brand-200 md:hidden">{{ tag.name }}</a>
       <a href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-target="#feed-results" hx-push-url="true" hx-sync="#feed-search-form:queue all"
-         class="tag hidden hover:bg-brand-200 md:inline-flex">{{ tag.name }}</a>
+         class="tag tag-hit hidden hover:bg-brand-200 md:inline-flex">{{ tag.name }}</a>
     </li>
   {% endfor %}
 </ul>
