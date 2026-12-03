@@ -13,6 +13,7 @@
       {% include "ui/partials/detail_nav.html" %}
       {% if filament and editor %}
         {% include "ui/partials/detail_editor.html" %}
+        {% include "ui/partials/detail_dictations.html" %}
       {% elif filament %}
         <article>
           <h1 id="detail-title" tabindex="-1" class="font-serif text-3xl font-semibold text-balance text-neutral-800">{{ filament.title }}</h1>
@@ -26,6 +27,7 @@
             {% include "ui/partials/detail_delete.html" %}
           </div>
           <div class="markdown mt-6">{{ body_html }}</div>
+          {% include "ui/partials/detail_dictations.html" %}
         </article>
       {% else %}
         <div id="detail-missing" tabindex="-1" class="mt-8 text-center" role="status">

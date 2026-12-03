@@ -27,8 +27,8 @@ from django.db.models import (
 from django.db.models.functions import Coalesce, Concat
 from django.utils import timezone
 
-from filaments.models import Filament, Tag
-from schemas import FilamentListParams
+from filaments.models import Dictation, Filament, Tag
+from schemas import DictationListParams, FilamentListParams
 
 FilamentTag = Filament.tags.through
 
@@ -105,3 +105,15 @@ def tag_counts() -> QuerySet:
         .order_by("-count", "name")
         .values("name", "count")
     )
+
+
+def recent_dictations(params: DictationListParams) -> tuple[QuerySet[Dictation], int]:
+    """The most recent dictations of live filaments, newest first, with their filament.
+
+    For a voice check: each comes with the note as it reads now. Never used by search.
+    """
+    # The soft-delete default manager doesn't apply to joins, so filter deleted rows here.
+    qs = Dictation.objects.filter(filament__deleted_at__isnull=True).order_by("-created_at", "-id")
+    total = qs.count()
+    page = qs.select_related("filament")[params.offset : params.offset + params.limit]
+    return page, total

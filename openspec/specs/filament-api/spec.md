@@ -3,12 +3,17 @@
 ## Purpose
 The HTTP routes for creating, getting, updating and soft-deleting single filaments under `/api/filaments`: status codes, single-transaction writes through the service module, readable JSON 404s, and a generic JSON 500 for unexpected errors. The MCP server is the API's only caller, so created filaments have source `claude`.
 ## Requirements
+
 ### Requirement: Create a filament
-`POST /api/filaments` SHALL accept a `FilamentCreate` body, store the filament with source `claude`, attach its normalized tags (creating any that don't exist), and respond 201 with the filament as `FilamentOut`. The filament and its tags SHALL be written in one transaction.
+`POST /api/filaments` SHALL accept a `FilamentCreate` body, store the filament with source `claude`, and attach its normalized tags, creating any that don't exist. When `dictation` is sent, it SHALL store it as the filament's first dictation. It SHALL respond 201 with the filament as `FilamentOut`. The filament, its tags and its dictation SHALL be written in one transaction.
 
 #### Scenario: Claude saves a note
 - **WHEN** Claude posts title "Album cover ideas", body "Matte sleeve, hand-drawn type" and tags ["Music", "design"]
 - **THEN** the response is 201 with a new id, source `claude`, tags `design` and `music`, and both timestamps set
+
+#### Scenario: Claude saves a dictated note
+- **WHEN** Claude posts a filament with `dictation` "um so matte sleeve, like, hand-drawn type"
+- **THEN** the response is 201, the dictation is stored exactly as sent, and the response doesn't include it
 
 #### Scenario: Existing tag is reused
 - **WHEN** a tag `music` already exists and Claude creates a filament tagged "Music"
@@ -38,7 +43,7 @@ The HTTP routes for creating, getting, updating and soft-deleting single filamen
 - **THEN** the response is 200 with its title, body, tags, source and timestamps, and no `deleted_at`
 
 ### Requirement: Update a filament
-`PATCH /api/filaments/{id}` SHALL accept a `FilamentUpdate` body, change only the fields sent, and respond 200 with the updated `FilamentOut`. A tag list SHALL replace the filament's tags, and `tags: []` SHALL remove them all. `updated_at` SHALL change whenever an update is applied, including one that only changes tags. The update SHALL run in one transaction.
+`PATCH /api/filaments/{id}` SHALL accept a `FilamentUpdate` body, change only the fields sent, and respond 200 with the updated `FilamentOut`. A tag list SHALL replace the filament's tags, and `tags: []` SHALL remove them all. A `dictation` SHALL be added as the filament's newest dictation, and earlier ones are left as they are. `updated_at` SHALL change whenever an update is applied, including one that only changes tags. The update SHALL run in one transaction.
 
 #### Scenario: Title only
 - **WHEN** Claude patches a filament with `{"title": "Album cover, v2"}`
@@ -51,6 +56,14 @@ The HTTP routes for creating, getting, updating and soft-deleting single filamen
 #### Scenario: Tags-only update moves updated_at
 - **WHEN** a filament is patched with only `{"tags": ["music"]}`
 - **THEN** its `updated_at` is later than before
+
+#### Scenario: Addition with dictation
+- **WHEN** a filament with one dictation is patched with a new `body` and `dictation`
+- **THEN** the body changes and the filament has two dictations, the earlier one unchanged
+
+#### Scenario: Dictation without a body
+- **WHEN** Claude patches a filament with only `{"dictation": "also on wifi"}`
+- **THEN** the response is 422 with "Send the new body with the dictation" and nothing changes
 
 #### Scenario: Empty update
 - **WHEN** Claude patches a filament with `{}`
@@ -95,4 +108,3 @@ Every API response containing a filament SHALL give `created_at` and `updated_at
 #### Scenario: Same instant
 - **WHEN** a returned local timestamp is converted back to UTC
 - **THEN** it equals the stored UTC value
-

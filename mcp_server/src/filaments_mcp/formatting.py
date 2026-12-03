@@ -99,6 +99,40 @@ def full_filament(filament: Mapping[str, Any]) -> str:
     )
 
 
+def guide(data: Mapping[str, Any]) -> str:
+    """The whole guide, then its version in brackets for update_writing_guide."""
+    return f"{data['text'].rstrip()}\n\n[version {data['version']}]"
+
+
+def guide_updated() -> str:
+    return "Updated the writing guide."
+
+
+def dictations(page: Mapping[str, Any]) -> str:
+    """Each dictation beside the note as it reads now, for Claude to compare."""
+    items, total = page["items"], page["total"]
+    if not items:
+        return "No dictations saved yet." if total == 0 else f"No more; there are {total} in all."
+    blocks = []
+    for number, item in enumerate(items, start=page["offset"] + 1):
+        blocks.append(
+            "\n".join(
+                [
+                    f'{number}. "{item["title"]}" — {spoken_datetime(item["received_at"])}',
+                    "What you said:",
+                    item["text"].strip(),
+                    "The note:",
+                    item["body"].strip(),
+                    f"[id {item['filament_id']}]",
+                ]
+            )
+        )
+    first, last = page["offset"] + 1, page["offset"] + len(items)
+    if first > 1 or last < total:
+        blocks.append(f"Showing {first}–{last} of {total}.")
+    return "\n\n".join(blocks)
+
+
 def tag_counts(tags: Sequence[Mapping[str, Any]]) -> str:
     if not tags:
         return "No tags yet."

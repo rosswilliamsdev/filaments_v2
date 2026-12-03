@@ -1,4 +1,4 @@
-"""The six MCP tools, called through FastMCP's in-memory client over a fake API.
+"""The MCP tools, called through FastMCP's in-memory client over a fake API.
 
 See the openspec mcp-tools spec.
 """
@@ -30,7 +30,7 @@ async def fails(client, tool: str, **arguments) -> str:
 # --- Tool list ------------------------------------------------------------------
 
 
-async def test_six_tools_with_annotations(mcp_client):
+async def test_nine_tools_with_annotations(mcp_client):
     tools = {tool.name: tool for tool in await mcp_client.list_tools()}
 
     assert set(tools) == {
@@ -40,13 +40,23 @@ async def test_six_tools_with_annotations(mcp_client):
         "update_filament",
         "delete_filament",
         "list_tags",
+        "get_writing_guide",
+        "update_writing_guide",
+        "list_dictations",
     }
-    for name in ("search_filaments", "get_filament", "list_tags"):
+    for name in (
+        "search_filaments",
+        "get_filament",
+        "list_tags",
+        "get_writing_guide",
+        "list_dictations",
+    ):
         assert tools[name].annotations.read_only_hint is True
     # destructiveHint defaults to true when unset, so writing tools must say it outright.
     assert tools["create_filament"].annotations.destructive_hint is False
     assert tools["update_filament"].annotations.destructive_hint is True
     assert tools["delete_filament"].annotations.destructive_hint is True
+    assert tools["update_writing_guide"].annotations.destructive_hint is True
     assert "maxItems" not in str(tools["create_filament"].input_schema)
 
 

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from ui.views import FeedView, FilamentDeleteView, FilamentEditView
+from ui.views import FeedView, FilamentDeleteView, FilamentEditView, GuideView
 
 # Every view here needs a session (ui.views.HtmxLoginRequiredMixin, so signed-out HTMX
 # requests reload at the login page). Each new public path must also be
@@ -10,4 +10,5 @@ urlpatterns = [
     path("filaments/<str:pk>", FeedView.as_view(), name="filament"),
     path("filaments/<str:pk>/edit", FilamentEditView.as_view(), name="filament-edit"),
     path("filaments/<str:pk>/delete", FilamentDeleteView.as_view(), name="filament-delete"),
+    path("guide", GuideView.as_view(), name="guide"),
 ]

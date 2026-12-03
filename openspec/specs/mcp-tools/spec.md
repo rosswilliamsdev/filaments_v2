@@ -1,25 +1,40 @@
 # mcp-tools Specification
 
 ## Purpose
-The MCP server Claude talks to: six tools mapped one-to-one onto the API, input validated with the shared schemas, replies and errors short enough to be read aloud, and a stdio entry point for local use. The same tools are served over Streamable HTTP at `/mcp` for claude.ai, with every request checked by OAuth introspection.
+The MCP server Claude talks to: tools mapped one-to-one onto the API, input validated with the shared schemas, replies and errors short enough to be read aloud, and a stdio entry point for local use. The same tools are served over Streamable HTTP at `/mcp` for claude.ai, with every request checked by OAuth introspection.
 ## Requirements
-### Requirement: Six tools map one-to-one onto API routes
-The MCP server SHALL expose exactly these tools, each calling one API route with the service token: `create_filament` (POST `/api/filaments`), `search_filaments` (GET `/api/filaments`), `get_filament` (GET `/api/filaments/{id}`), `update_filament` (PATCH `/api/filaments/{id}`), `delete_filament` (DELETE `/api/filaments/{id}`) and `list_tags` (GET `/api/tags`). The server SHALL NOT access the database or import Django.
+
+### Requirement: Tools map one-to-one onto API routes
+The MCP server SHALL expose exactly these nine tools, each calling one API route with the service token:
+- `create_filament` (POST `/api/filaments`)
+- `search_filaments` (GET `/api/filaments`)
+- `get_filament` (GET `/api/filaments/{id}`)
+- `update_filament` (PATCH `/api/filaments/{id}`)
+- `delete_filament` (DELETE `/api/filaments/{id}`)
+- `list_tags` (GET `/api/tags`)
+- `get_writing_guide` (GET `/api/guide`)
+- `update_writing_guide` (PUT `/api/guide`)
+- `list_dictations` (GET `/api/dictations`)
+
+The server SHALL NOT access the database or import Django.
 
 #### Scenario: Tool list
 - **WHEN** a client lists the server's tools
-- **THEN** it sees exactly the six tools above, with `search_filaments`, `get_filament` and `list_tags` marked read-only, `create_filament` marked explicitly non-destructive (so saving never needs confirmation), and `update_filament` and `delete_filament` marked destructive
+- **THEN** it sees exactly the nine tools above, marked as follows:
+  - read-only: `search_filaments`, `get_filament`, `list_tags`, `get_writing_guide` and `list_dictations`;
+  - explicitly non-destructive, so saving never needs confirmation: `create_filament`;
+  - destructive: `update_filament`, `delete_filament` and `update_writing_guide`.
 
 #### Scenario: Token sent
 - **WHEN** any tool calls the API
 - **THEN** the request carries `Authorization: Bearer <FILAMENTS_API_TOKEN>`
 
 ### Requirement: Saving a note
-`create_filament` SHALL validate its input with the shared `FilamentCreate` schema, create the filament, and reply with one speakable sentence naming the title and tags, followed by the id in brackets.
+`create_filament` SHALL accept an optional `dictation`, described as "The user's words exactly as received, before any cleanup. Leave out for notes the user didn't dictate." It SHALL validate its input with the shared `FilamentCreate` schema and create the filament. It SHALL reply with one speakable sentence naming the title and tags, followed by the id in brackets. The reply SHALL NOT repeat the dictation.
 
 #### Scenario: Claude saves a dictated note
-- **WHEN** Claude calls `create_filament` with title "Album cover ideas", a body and tags ["Music", "design"]
-- **THEN** the reply begins `Saved "Album cover ideas" with tags design and music.` and ends with the new id in brackets
+- **WHEN** Claude calls `create_filament` with title "Album cover ideas", a body, tags ["Music", "design"] and the user's dictation
+- **THEN** the reply begins `Saved "Album cover ideas" with tags design and music.` and ends with the new id in brackets, and the dictation is stored with the note
 
 #### Scenario: Note without tags
 - **WHEN** Claude saves a note with no tags
@@ -61,7 +76,7 @@ The MCP server SHALL expose exactly these tools, each calling one API route with
 - **THEN** the tool fails with a readable message naming `date_from`
 
 ### Requirement: Reading, editing and deleting a note
-`get_filament` SHALL reply with the title, local date and time, tags and the full body. `update_filament` SHALL send only the fields Claude provided (validated with `FilamentUpdate`) and reply `Updated "<title>".` naming what changed. `delete_filament` SHALL reply `Deleted "<title>".`
+`get_filament` SHALL reply with the title, local date and time, tags and the full body. `update_filament` SHALL accept an optional `dictation` (the words of this addition or change, exactly as received). It SHALL send only the fields Claude provided, validated with `FilamentUpdate`, and reply `Updated "<title>".` naming what changed. `delete_filament` SHALL reply `Deleted "<title>".`
 
 #### Scenario: Read in full
 - **WHEN** Claude gets a note
@@ -70,6 +85,14 @@ The MCP server SHALL expose exactly these tools, each calling one API route with
 #### Scenario: Change only the tags
 - **WHEN** Claude calls `update_filament` with only `tags` ["art"]
 - **THEN** only tags are sent, and the reply is `Updated "<title>": tags are now art.`
+
+#### Scenario: Append a dictated addition
+- **WHEN** Claude calls `update_filament` with the body plus the new words at the end and `dictation` "also it's slow on wifi"
+- **THEN** the body is replaced, the dictation is stored as the note's newest, and the reply says the body changed
+
+#### Scenario: Dictation without a body
+- **WHEN** Claude calls `update_filament` with only `dictation`
+- **THEN** the tool fails with "Send the new body with the dictation" and no API request is sent
 
 #### Scenario: Nothing to update
 - **WHEN** Claude calls `update_filament` with only an id

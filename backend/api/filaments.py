@@ -80,7 +80,7 @@ def get_filament(request, filament_id: str):
 @router.patch("/{filament_id}", response={200: FilamentOut, 404: ErrorDetail})
 def update_filament(request, filament_id: str, data: FilamentUpdate):
     filament = get_active_filament(filament_id)
-    return to_out(services.update_filament(filament, data.changes()))
+    return to_out(services.update_filament(filament, data.changes(), dictation=data.dictation))
 
 
 @router.delete("/{filament_id}", response={200: FilamentOut, 404: ErrorDetail})

@@ -43,6 +43,8 @@ Design tokens are defined in the Tailwind config so the whole UI draws from one 
 5. Clicking a filament loads it in the **detail pane**: title, body (Markdown), tags, and created/updated dates.
 6. Clicking a tag filters the feed to that tag.
 7. Fields in the detail pane are **editable in place** and **auto-save** (see Forms & Validation).
+8. Below the body, a closed **"What I said"** section lists the user's original dictations for the filament, oldest first with their dates: plain text, read-only, even while editing (step 17).
+9. The header links to the **writing guide** at `/guide`: the guide rendered from Markdown, with Edit → one text field, Save and Cancel. A plain form, no auto-save (it's edited rarely and on purpose). A save based on an older version (Claude changed it meanwhile) keeps the text on screen with "The guide was changed elsewhere. Copy your text, then reload." (step 17).
 
 ### Edge States
 - **Empty feed:** a short prompt to dictate a first filament to Claude.

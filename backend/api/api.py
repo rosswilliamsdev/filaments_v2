@@ -7,7 +7,9 @@ from ninja import NinjaAPI
 from ninja.errors import AuthenticationError
 
 from api.auth import ServiceToken
+from api.dictations import router as dictations_router
 from api.filaments import router as filaments_router
+from api.guide import router as guide_router
 from api.health import router as health_router
 from api.tags import router as tags_router
 
@@ -27,6 +29,8 @@ api = NinjaAPI(
 api.add_router("/health", health_router)
 api.add_router("/filaments", filaments_router)
 api.add_router("/tags", tags_router)
+api.add_router("/guide", guide_router)
+api.add_router("/dictations", dictations_router)
 
 SERVER_ERROR = "Something went wrong on the server. It has been logged."
 UNAUTHORIZED = "Missing or invalid API token"

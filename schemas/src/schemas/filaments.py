@@ -71,13 +71,32 @@ Title = Annotated[
 ]
 Body = Annotated[str, AfterValidator(_not_blank), Field(description="Markdown body.")]
 
+MAX_DICTATION_LENGTH = 20_000
 
-class FilamentCreate(BaseModel):
-    """A new filament. `source` is not accepted; the server sets it."""
 
-    title: Title
-    body: Body
-    tags: WriteTags = []
+def _dictation_text(text: str) -> str:
+    # Checked by hand (not max_length) so the message is a plain one Claude can act on.
+    if not text.strip():
+        raise PydanticCustomError("blank", "Dictation can't be empty")
+    if len(text) > MAX_DICTATION_LENGTH:
+        raise PydanticCustomError(
+            "dictation_too_long",
+            "Dictation is too long (20,000 characters max); save the note without it",
+        )
+    return text
+
+
+# Kept exactly as sent (never trimmed): it's the record of the user's own words.
+Dictation = Annotated[
+    str,
+    AfterValidator(_dictation_text),
+    Field(
+        description=(
+            "The user's words exactly as received, before any cleanup. "
+            "Leave out for notes the user didn't dictate."
+        )
+    ),
+]
 
 
 def _drop_null_defaults(schema: dict[str, Any]) -> None:
@@ -86,6 +105,21 @@ def _drop_null_defaults(schema: dict[str, Any]) -> None:
     for prop in schema.get("properties", {}).values():
         if "default" in prop and prop["default"] is None:
             del prop["default"]
+
+
+class FilamentCreate(BaseModel):
+    """A new filament. `source` is not accepted; the server sets it.
+
+    `dictation` is typed without `| None`, like `FilamentUpdate`'s fields, so an explicit
+    null is rejected and the schema never suggests null.
+    """
+
+    model_config = ConfigDict(json_schema_extra=_drop_null_defaults)
+
+    title: Title
+    body: Body
+    tags: WriteTags = []
+    dictation: Dictation = None  # type: ignore[assignment]
 
 
 class FilamentUpdate(BaseModel):
@@ -100,16 +134,23 @@ class FilamentUpdate(BaseModel):
     title: Title = None  # type: ignore[assignment]
     body: Body = None  # type: ignore[assignment]
     tags: WriteTags = None  # type: ignore[assignment]
+    # The words of this addition or change; an addition always comes with the new body.
+    dictation: Dictation = None  # type: ignore[assignment]
 
     @model_validator(mode="after")
     def _something_sent(self) -> "FilamentUpdate":
-        if not self.model_fields_set:
+        sent = self.model_fields_set
+        if "dictation" in sent and "body" not in sent:
+            raise PydanticCustomError(
+                "dictation_without_body", "Send the new body with the dictation"
+            )
+        if not sent - {"dictation"}:
             raise PydanticCustomError("empty_update", "Send at least one of title, body or tags")
         return self
 
     def changes(self) -> dict[str, Any]:
-        """Only the fields the caller actually sent."""
-        return self.model_dump(include=self.model_fields_set)
+        """The title, body and tags the caller actually sent. The dictation is stored apart."""
+        return self.model_dump(include=self.model_fields_set - {"dictation"})
 
 
 def _tag_names(value: Any) -> Any:
@@ -151,6 +192,28 @@ def _blank_to_none(value: Any) -> Any:
     if isinstance(value, str) and not value.strip():
         return None
     return value
+
+
+class DictationListParams(BaseModel):
+    limit: Annotated[int, Field(ge=1, le=20, description="How many to return, 1-20.")] = 5
+    offset: Annotated[int, Field(ge=0, description="How many to skip.")] = 0
+
+
+class DictationItem(BaseModel):
+    """One dictation beside the note it belongs to, for a voice check."""
+
+    filament_id: uuid.UUID
+    title: str
+    body: str
+    text: str
+    received_at: dt.datetime
+
+
+class DictationList(BaseModel):
+    items: list[DictationItem]
+    total: int
+    limit: int
+    offset: int
 
 
 class FilamentListParams(BaseModel):

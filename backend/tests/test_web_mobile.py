@@ -148,6 +148,7 @@ TEXT_PAIRS = [
     ("neutral-500", "brand-50"),  # metadata on the selected card
     ("neutral-600", "surface-raised"),  # excerpts
     ("neutral-600", "surface-input"),  # placeholders
+    ("neutral-600", "surface-page"),  # "What I said", the guide page's intro
     ("brand-700", "brand-100"),  # tags, secondary buttons
     ("brand-700", "brand-200"),  # tag hover
     ("brand-600", "surface-page"),  # links, ghost buttons

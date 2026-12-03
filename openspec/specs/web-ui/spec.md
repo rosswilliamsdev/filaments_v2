@@ -29,11 +29,19 @@ Every web UI page SHALL require a signed-in Django session. A signed-out visitor
 - **THEN** the response is 401 without a redirect, the filament is unchanged, and the editor keeps the text and says it is signed out
 
 ### Requirement: The shell layout
-The web UI's home page (`/`) SHALL show a header with the app title and a sign-out control, a feed pane with a search box above the feed, and a detail pane. With no filament open, the detail pane SHALL show a placeholder asking the user to select a filament. From 768px wide the panes SHALL sit side by side; below 768px the page SHALL be one column with the feed first. The header SHALL start with a "Skip to filaments" link that is visible when focused.
+The web UI's home page (`/`) SHALL show:
+- a header with the app title, a "Writing guide" link to `/guide` and a sign-out control;
+- a feed pane with a search box above the feed;
+- a detail pane.
+
+With no filament open, the detail pane SHALL show a placeholder asking the user to select a filament. From 768px wide the panes SHALL sit side by side. Below 768px the page SHALL be one column with the feed first. The header SHALL start with a "Skip to filaments" link that is visible when focused.
 
 #### Scenario: Signed-in user opens the site
 - **WHEN** a signed-in user opens `/`
-- **THEN** the page has the header with "Filaments" and a sign-out button, the feed pane with the search box, and the detail pane placeholder
+- **THEN** the page shows:
+  - the header with "Filaments", a "Writing guide" link and a sign-out button;
+  - the feed pane with the search box;
+  - the detail pane placeholder.
 
 #### Scenario: Phone width
 - **WHEN** the page is viewed at phone width with no filament open

@@ -27,10 +27,11 @@
 	}
 
 	# The web UI (every page needs a session; Django redirects to sign-in): the feed at /,
-	# one filament at /filaments/<id> with its /edit and /delete actions, and only its own
+	# one filament at /filaments/<id> with its /edit and /delete actions, the writing guide
+	# at /guide (exact path), and only its own
 	# static files (CSS, fonts, HTMX, the editor script): not /static/admin/ or the API
 	# docs' assets. Each new web UI path is added here deliberately, never a catch-all.
-	@webui path / /filaments/* /static/css/* /static/fonts/* /static/vendor/* /static/js/*
+	@webui path / /filaments/* /guide /static/css/* /static/fonts/* /static/vendor/* /static/js/*
 	handle @webui {
 		reverse_proxy web:8000
 	}

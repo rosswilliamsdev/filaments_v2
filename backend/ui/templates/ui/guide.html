@@ -1,0 +1,40 @@
+{% extends "ui/base.html" %}
+{% comment %}
+  /guide: the writing guide Claude follows (openspec writing-guide "The guide page in the web UI").
+  A plain form, no HTMX: Edit opens /guide?edit, Save POSTs the text with the version it was
+  based on. A stale version (Claude changed it meanwhile) or invalid text re-renders the form
+  with the user's text kept and the message beside the field. js/guide.js asks before leaving
+  with unsaved changes.
+{% endcomment %}
+{% load static %}
+{% block title %}Writing guide · Filaments{% endblock %}
+{% block body_class %}min-h-dvh{% endblock %}
+{% block header %}{% include "ui/partials/header.html" with skip_to="guide" skip_label="Skip to the guide" on_guide=True %}{% endblock %}
+{% block main %}
+<main id="guide" tabindex="-1" class="mx-auto max-w-[720px] p-6 md:p-8">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h1 class="font-serif text-3xl font-semibold text-neutral-800">Writing guide</h1>
+    {% if not editing %}<a href="{% url 'guide' %}?edit" class="btn btn-secondary">Edit</a>{% endif %}
+  </div>
+  <p class="mt-2 text-sm text-neutral-600">Claude reads this before it saves or changes a note. Tell Claude “remember …” in a chat to add a rule, or edit it here.</p>
+  {% if editing %}
+    <form method="post" action="{% url 'guide' %}" class="mt-6" data-guide-form{% if error %} data-unsaved{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ version }}">
+      <label for="guide-text" class="block text-sm font-medium text-neutral-700">Guide <span class="font-normal text-neutral-500">(Markdown, up to 4,000 characters)</span></label>
+      <textarea id="guide-text" name="text" rows="24" spellcheck="true" maxlength="{{ max_length }}"
+                aria-describedby="guide-error"{% if error %} aria-invalid="true"{% endif %}
+                class="edit-field mt-1 min-h-96 font-mono text-base leading-relaxed text-neutral-700 md:text-sm [field-sizing:content]">
+{{ text }}</textarea>{# The newline after the tag is dropped by the HTML parser. #}
+      <p id="guide-error" class="field-error" role="alert">{{ error|default:"" }}</p>
+      <div class="mt-4 flex gap-2">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% url 'guide' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+    <script src="{% static 'js/guide.js' %}" defer></script>
+  {% else %}
+    <div class="markdown mt-6">{{ guide_html }}</div>
+  {% endif %}
+</main>
+{% endblock %}

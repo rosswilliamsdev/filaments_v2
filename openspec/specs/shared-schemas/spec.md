@@ -3,6 +3,7 @@
 ## Purpose
 The request and response shapes shared by the Ninja API and the MCP server, defined once in the Django-free `schemas` package: tag normalization and the 8-tag limit, create/update/read shapes with PATCH semantics, and list/search parameters. Validation messages are short and plain enough to be read aloud.
 ## Requirements
+
 ### Requirement: Schemas package has no Django dependency
 The `schemas` package SHALL be importable without Django installed or configured, so the MCP server can depend on it alone. Every request and response shape used by both the API and the MCP server SHALL be defined once in this package.
 
@@ -56,11 +57,25 @@ The system SHALL remove duplicate tags after normalization, keeping the first oc
 - **THEN** the request is accepted with 8 tags
 
 ### Requirement: Creating a filament
-`FilamentCreate` SHALL accept `title` (required, trimmed, 1–200 characters after trimming), `body` (required, must contain non-whitespace, stored as sent) and `tags` (optional, default none). It SHALL NOT accept `source`; the server sets it.
+`FilamentCreate` SHALL accept:
+- `title`: required, trimmed, 1–200 characters after trimming;
+- `body`: required, must contain non-whitespace, stored as sent;
+- `tags`: optional, default none;
+- `dictation`: optional; when sent it must contain non-whitespace, is at most 20,000 characters, and is kept exactly as sent (not trimmed).
+
+It SHALL NOT accept `source`; the server sets it.
 
 #### Scenario: Valid capture
 - **WHEN** Claude sends title "Album cover ideas", body "Matte sleeve, hand-drawn type" and tags ["Music", "design"]
 - **THEN** validation passes with tags `music` and `design`
+
+#### Scenario: Dictation kept as sent
+- **WHEN** Claude sends a dictation "  um so, like, matte sleeve\n"
+- **THEN** validation passes and the dictation is exactly "  um so, like, matte sleeve\n"
+
+#### Scenario: Blank dictation
+- **WHEN** Claude sends a dictation of only whitespace
+- **THEN** the request is rejected with a validation error on `dictation`
 
 #### Scenario: Blank body
 - **WHEN** Claude sends a title and a body of only whitespace
@@ -75,7 +90,13 @@ The system SHALL remove duplicate tags after normalization, keeping the first oc
 - **THEN** the field is ignored and does not reach the server's write logic
 
 ### Requirement: Updating a filament only changes the fields sent
-`FilamentUpdate` SHALL treat every field as optional. An omitted field SHALL mean "leave unchanged". `tags: []` SHALL clear all tags, and a tag list SHALL replace the whole set. `title`, `body` or `tags` sent as `null` SHALL be rejected. An update that sends none of `title`, `body` or `tags` SHALL be rejected with the message "Send at least one of title, body or tags". The schema SHALL report which fields were sent.
+`FilamentUpdate` SHALL treat every field as optional, and an omitted field SHALL mean "leave unchanged".
+- `tags: []` SHALL clear all tags, and a tag list SHALL replace the whole set.
+- `dictation` follows the same rules as in `FilamentCreate`, and SHALL be accepted only together with `body`. Otherwise the update is rejected with "Send the new body with the dictation".
+- `title`, `body`, `tags` or `dictation` sent as `null` SHALL be rejected.
+- An update that sends none of `title`, `body` or `tags` SHALL be rejected with the message "Send at least one of title, body or tags".
+
+The schema SHALL report which fields were sent.
 
 #### Scenario: Change only the title
 - **WHEN** Claude sends `{"title": "Album cover, v2"}`
@@ -84,6 +105,14 @@ The system SHALL remove duplicate tags after normalization, keeping the first oc
 #### Scenario: Clear tags
 - **WHEN** Claude sends `{"tags": []}`
 - **THEN** `tags` is reported as sent with an empty list
+
+#### Scenario: Body with dictation
+- **WHEN** Claude sends a `body` and a `dictation`
+- **THEN** both are reported as sent
+
+#### Scenario: Dictation alone
+- **WHEN** Claude sends only `{"dictation": "also on wifi"}`
+- **THEN** the request is rejected with "Send the new body with the dictation"
 
 #### Scenario: Null title
 - **WHEN** Claude sends `{"title": null}`
@@ -119,3 +148,13 @@ The system SHALL remove duplicate tags after normalization, keeping the first oc
 - **WHEN** Claude sends `date_from` 2026-11-20 and `date_to` 2026-11-10
 - **THEN** the request is rejected with a validation error saying the start date is after the end date
 
+### Requirement: Guide and dictation shapes
+The shared package SHALL define the guide's read shape (text, version), its update shape (text: non-blank, at most 4,000 characters; version: required), and the dictation list item (filament id, title, body, dictation text, received time) with its list parameters (`limit` 1–20, default 5; `offset` ≥ 0). The API and the MCP tools SHALL both use these shapes.
+
+#### Scenario: Guide update too long
+- **WHEN** an update sends 4,001 characters of text
+- **THEN** validation fails on `text` with "The guide is too long (4,000 characters max)"
+
+#### Scenario: Dictation list limit
+- **WHEN** a request asks for `limit` 21
+- **THEN** validation fails on `limit`

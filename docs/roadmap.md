@@ -34,6 +34,7 @@ Scope and design decisions live in [`docs/PRD.md`](docs/PRD.md), [`docs/backend-
 | 14 | Detail pane + Markdown rendering | Phase 2 | 13 |
 | 15 | In-place editing + auto-save | Phase 2 | 14 |
 | 16 | Mobile layout + accessibility pass | Phase 2 | 15 |
+| 17 | Keep the user's voice: original dictations + writing guide | Future | 11, 15 |
 
 Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alongside steps 4–7.
 
@@ -188,6 +189,20 @@ Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alo
 
 ---
 
+## After Phase 2
+
+### 17. Keep the user's voice (`add-voice-guide`)
+Settled in an explore session on 2026-12-02. Claude was smoothing out how the user talks; Wispr Flow's learn-from-corrections idea, minus the extra work.
+- **Original dictation kept:** `create_filament`/`update_filament` take `dictation`, the user's words exactly as received. Stored as dated, read-only records per capture or addition (`Dictation`); never searched; shown folded away as "What I said" in the detail pane. Notes Claude writes itself (a recipe, a summary) have none
+- **Writing guide** (`WritingGuide`, one row, ≤4,000 characters, seeded from `filaments/default_guide.py`): cleanup level 2 (remove "um", filler "like", stutters, false starts; keep the user's wording and hedges; never reword or summarise); first person, never mention Claude, no sign-offs; one dictation is one note; structure where it helps; plain-label titles; "add to a note" appends, weaving only when asked; tags and dates; a voice-examples section
+- **Claude reads it** before its first write in a conversation (`get_writing_guide`); **changes it** from chat only after reading the change back and hearing yes (`update_writing_guide`, version-checked, 409 if the web UI changed it meanwhile); the user can edit it at **`/guide`**
+- **Voice check on request:** `list_dictations` shows recent dictations beside their notes; Claude compares them and suggests guide changes and example quotes for the user to approve
+- Nine MCP tools now; new routes `/api/guide` and `/api/dictations`; `/guide` added to the edge allowlist
+- Replaces the four filament rules kept in claude.ai memory (deleted there by hand)
+
+
+---
+
 ## Future (not scheduled)
 
 - Voice mode capture: retest from time to time; once it can call custom connector tools, run the step 11 checks in voice mode
@@ -211,4 +226,10 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [x] **Step 15, phone** (passed 2026-12-01): open a filament, Edit, change the body, Done; Delete → Yes
 - [x] **Step 16, deploy** (done 2026-12-01 with step 15): `docker compose --profile public up -d --build` (no edge change; if step 15 isn't deployed yet, do its deploy and edge restart instead, which covers both)
 - [x] **Step 16, phone** (passed 2026-12-01): open a filament and go back: the feed keeps its scroll; while open, the feed can't be scrolled or reached; a tag in the filament closes it and filters; every button, tag and chip is easy to tap; focusing a field doesn't zoom; long code and tables scroll inside their box
+- [x] **Step 17, deploy** (done 2026-12-02, curl checks passed): `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/guide` → 302 to login; `/api/guide`, `/api/dictations`, `/guide/x`, `/admin/`, `/o/introspect/` → 404
+- [ ] **Step 17, connector:** in the Claude app, reconnect the Filaments connector (or start a new chat) so Claude sees the nine tools and the new instructions
+- [ ] **Step 17, capture:** dictate a rambly note on the phone with an "um", a filler "like" and a hedge ("kind of"). The saved note drops the filler, keeps the hedge, and "What I said" shows your exact words. Then "add to that note: …": the new words are appended and a second "What I said" entry appears
+- [ ] **Step 17, guide from chat:** say "remember: …" to Claude. It reads the rule back, saves only after your yes, and the rule shows at `/guide`. Edit the guide at `/guide`, then ask Claude to change it again in the same chat: it's told the guide changed and reads it again first
+- [ ] **Step 17, voice check:** after a few captures, ask Claude to check how it's been keeping your voice. It compares notes with what you said and suggests changes for you to approve
+- [ ] **Step 17, claude.ai memory:** ask Claude in the app to forget the filament-writing rules in its memory (date to-do lists, tag longer filaments generously, write in your voice and never mention Claude). Keep the OurFamilyWizard "no sign-offs" memory: it serves other drafts too
 - [ ] **Step 16, keyboard and screen reader:** Tab from the top reaches "Skip to filaments"; Enter on a card puts focus on the title; Close returns to the card; Edit → title field, Done → title; Delete puts focus on Cancel, Esc returns to Delete. A VoiceOver (phone) or NVDA (PC) pass over open, edit, "Saved" being announced, and delete

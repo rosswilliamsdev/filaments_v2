@@ -11,10 +11,12 @@ from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
 from django.views import View
+from pydantic import ValidationError
 
 from filaments import services
 from filaments.models import Filament
 from filaments.queries import search_filaments
+from schemas import MAX_GUIDE_LENGTH, GuideUpdate
 from ui.editing import parse_field, parse_version, tags_text
 from ui.feed import PAGE_SIZE, excerpt, feed_url, filament_path, parse_params
 from ui.markdown import render as render_markdown
@@ -115,7 +117,7 @@ def _never_cached(response):
 def _find(filament_id: uuid.UUID | None) -> Filament | None:
     if filament_id is None:
         return None
-    return Filament.objects.prefetch_related("tags").filter(pk=filament_id).first()
+    return Filament.objects.prefetch_related("tags", "dictations").filter(pk=filament_id).first()
 
 
 def _tag_links(filament, feed) -> list[dict]:
@@ -277,6 +279,8 @@ class FeedView(HtmxLoginRequiredMixin, View):
             detail["body_html"] = render_markdown(filament.body)
             detail["was_edited"] = filament.updated_at - filament.created_at > _EDIT_GRACE
             detail["tags"] = _tag_links(filament, feed)
+            # The user's own words, oldest first: shown read-only, never edited here.
+            detail["dictations"] = list(filament.dictations.all())
         return detail
 
 
@@ -392,3 +396,62 @@ class FilamentDeleteView(HtmxLoginRequiredMixin, View):
         # Back shouldn't return to a filament that no longer exists.
         response["HX-Replace-Url"] = feed_home
         return _never_cached(response)
+
+
+GUIDE_CHANGED = "The guide was changed elsewhere. Copy your text, then press Cancel to see it."
+GUIDE_SIGNED_OUT = "You're signed out, so this wasn't saved. Copy your text, then sign in again."
+
+
+class GuideView(HtmxLoginRequiredMixin, View):
+    """`/guide`: read the writing guide, and edit it (`?edit`) with a plain form.
+
+    A save is based on the version the form was opened with, so a change Claude made in
+    the meantime is never overwritten: the form comes back (409) with the user's text and
+    a message. See openspec writing-guide "The guide page in the web UI".
+    """
+
+    def handle_no_permission(self):
+        # A plain form POST would be redirected to the login page and the typed text lost:
+        # give the form back with the text instead (nothing is read or stored).
+        request = self.request
+        if request.method == "POST" and not request.user.is_authenticated:
+            text = request.POST.get("text", "").replace("\r\n", "\n")
+            return self._editor(
+                request, text, request.POST.get("version", ""), error=GUIDE_SIGNED_OUT, status=401
+            )
+        return super().handle_no_permission()
+
+    def get(self, request):
+        guide = services.get_guide()
+        if "edit" in request.GET:
+            return self._editor(request, guide.text, services.guide_version(guide))
+        context = {"guide_html": render_markdown(guide.text), "editing": False}
+        return _never_cached(render(request, "ui/guide.html", context))
+
+    def post(self, request):
+        # Browsers send CRLF line breaks; store LF like the filament editor does.
+        text = request.POST.get("text", "").replace("\r\n", "\n")
+        version = request.POST.get("version", "")
+        try:
+            data = GuideUpdate(text=text, version=version)
+        except ValidationError as exc:
+            message = exc.errors()[0]["msg"]
+            return self._editor(request, text, version, error=message, status=422)
+        try:
+            services.save_guide(data.text, expected_version=data.version)
+        except services.GuideConflict:
+            return self._editor(request, text, version, error=GUIDE_CHANGED, status=409)
+        response = redirect("guide")
+        response.status_code = 303  # see other: the next GET shows the saved guide
+        return _never_cached(response)
+
+    @staticmethod
+    def _editor(request, text, version, *, error=None, status=200):
+        context = {
+            "editing": True,
+            "text": text,
+            "version": version,
+            "error": error,
+            "max_length": MAX_GUIDE_LENGTH,
+        }
+        return _never_cached(render(request, "ui/guide.html", context, status=status))

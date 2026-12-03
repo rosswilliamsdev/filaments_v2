@@ -92,3 +92,54 @@ class Filament(models.Model):
     def soft_delete(self) -> None:
         self.deleted_at = timezone.now()
         self.save(update_fields=["deleted_at"])
+
+
+class Dictation(models.Model):
+    """The user's words exactly as Claude received them, for one capture or addition.
+
+    Never edited and never searched (not in `search_vector` or `queries.py`). Added only
+    with a create or update through the API; deleted only with its filament (the purge).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filament = models.ForeignKey(Filament, on_delete=models.CASCADE, related_name="dictations")
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["created_at"], name="dictation_created_at_idx")]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(text__regex=r"\S"),
+                name="dictation_text_not_blank",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Dictation for {self.filament_id} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class WritingGuide(models.Model):
+    """The one writing guide Claude follows (a single row, id 1).
+
+    `updated_at` is the version: a save based on an older one is refused, so Claude's
+    change never overwrites the web UI's, or the other way round.
+    """
+
+    SINGLETON_ID = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=SINGLETON_ID)
+    text = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="writing_guide_single_row"),
+            models.CheckConstraint(
+                condition=models.Q(text__regex=r"\S"), name="writing_guide_not_blank"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return "Writing guide"

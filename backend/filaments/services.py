@@ -6,13 +6,14 @@ in one transaction so a filament is never stored without the tags it was sent wi
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
 
-from filaments.models import Filament, Tag
+from filaments.default_guide import DEFAULT_GUIDE
+from filaments.models import Dictation, Filament, Tag, WritingGuide
 from schemas import FilamentCreate
 
 
@@ -23,8 +24,11 @@ def _tags_for(names: list[str]) -> list[Tag]:
 
 @transaction.atomic
 def create_filament(data: FilamentCreate, *, source: Filament.Source) -> Filament:
+    """Store a filament with its tags and, when sent, the user's dictation, all or nothing."""
     filament = Filament.objects.create(title=data.title, body=data.body, source=source)
     filament.tags.set(_tags_for(data.tags))
+    if data.dictation is not None:
+        Dictation.objects.create(filament=filament, text=data.dictation)
     return filament
 
 
@@ -47,12 +51,17 @@ def _differs(filament: Filament, changes: dict[str, Any]) -> bool:
 
 
 @transaction.atomic
-def update_filament(filament: Filament, changes: dict[str, Any]) -> Filament:
+def update_filament(
+    filament: Filament, changes: dict[str, Any], *, dictation: str | None = None
+) -> Filament:
     """Apply only the fields that were sent (see `FilamentUpdate.changes()`).
 
     Writes only those columns (and `updated_at`), so a concurrent write to another field,
     for example a web edit landing while the API handles Claude's PATCH, isn't put back.
+    A `dictation` (only from the API) is added as the filament's newest; earlier ones stay.
     """
+    if dictation is not None:
+        Dictation.objects.create(filament=filament, text=dictation)
     for field in ("title", "body"):
         if field in changes:
             setattr(filament, field, changes[field])
@@ -90,6 +99,51 @@ def save_web_edit(
     if filament.updated_at != expected_updated_at:
         raise FilamentConflict(filament)
     return WebEdit(update_filament(filament, changes), written=True)
+
+
+class GuideConflict(Exception):
+    """The guide changed since the version the caller read."""
+
+    def __init__(self, current: WritingGuide):
+        super().__init__("Writing guide changed since this version")
+        self.current = current
+
+
+def guide_version(guide: WritingGuide) -> str:
+    """The version handed out with the guide: its `updated_at`, as ISO 8601 in UTC."""
+    return guide.updated_at.astimezone(UTC).isoformat()
+
+
+def _guide_row() -> WritingGuide:
+    # Seeded by migration 0003; recreated from the default if the row is ever missing.
+    guide, _ = WritingGuide.objects.get_or_create(
+        pk=WritingGuide.SINGLETON_ID, defaults={"text": DEFAULT_GUIDE}
+    )
+    return guide
+
+
+def get_guide() -> WritingGuide:
+    """The writing guide Claude follows."""
+    return _guide_row()
+
+
+@transaction.atomic
+def save_guide(text: str, *, expected_version: str) -> WritingGuide:
+    """Replace the guide's text if `expected_version` is still current.
+
+    The row is locked. Text identical to what's stored is a no-op that keeps the version
+    (a repeated save is harmless). Otherwise a stale version raises `GuideConflict` and
+    nothing is written. `text` is already validated (`schemas.GuideUpdate`).
+    """
+    _guide_row()
+    guide = WritingGuide.objects.select_for_update().get(pk=WritingGuide.SINGLETON_ID)
+    if text == guide.text:
+        return guide
+    if guide_version(guide) != expected_version:
+        raise GuideConflict(guide)
+    guide.text = text
+    guide.save(update_fields=["text", "updated_at"])
+    return guide
 
 
 def soft_delete_filament(filament: Filament) -> Filament:

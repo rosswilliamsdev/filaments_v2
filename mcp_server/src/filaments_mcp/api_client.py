@@ -17,6 +17,7 @@ UNAUTHORIZED = "The notes server rejected my credentials. Check FILAMENTS_API_TO
 SERVER_ERROR = "The notes server hit an error. It has been logged."
 UNREACHABLE = "I can't reach the notes server right now."
 MISCONFIGURED = "The notes server address looks wrong. Check FILAMENTS_API_URL."
+GUIDE_CHANGED = "The guide changed since you read it. Read it again, then make the change."
 # The API's own 404 detail for a missing or deleted filament (api/filaments.py).
 API_NOT_FOUND_DETAIL = "No filament with that id"
 
@@ -81,5 +82,8 @@ def _parse(response: httpx.Response) -> Any:
         raise ToolError(MISCONFIGURED)
     if status == 401:
         raise ToolError(UNAUTHORIZED)
+    # Only PUT /api/guide answers 409: the guide changed since Claude read it.
+    if status == 409:
+        raise ToolError(GUIDE_CHANGED)
     logger.error("API error %s on %s", status, where)
     raise ToolError(SERVER_ERROR)

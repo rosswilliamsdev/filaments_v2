@@ -38,16 +38,19 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
 ## Feature List & Scope
 
 ### In Scope
-- **Capture via Claude:** Claude cleans up the spoken text, writes a title, picks tags (reusing existing ones via `list_tags`), and calls `create_filament`
+- **Capture via Claude:** Claude reads the writing guide, cleans up the spoken text the way the guide says, writes a title, picks tags (reusing existing ones via `list_tags`), and calls `create_filament`, passing what the user said word for word as `dictation`
+- **Keeping the user's voice** (step 17): the cleanup is light. It removes "um", filler "like", stutters and false starts and keeps the user's own wording. The rules live in one short **writing guide** stored in Filaments: Claude reads it before writing, changes it from chat only after the user confirms, and the user can edit it at `/guide`. Every dictated note keeps the user's **original dictation**, read-only and not searched, shown folded away as "What I said". On request, Claude runs a voice check: it compares notes with the originals and suggests guide changes for the user to approve
 - **Tags:** lowercase, hyphenated (punctuation and accents normalized away), ≤8 per filament
 - **Search:** Postgres full-text search on title and body (English stemming), where keywords also match tag names; filterable by tags and date range
 - **MCP tools:**
-  - `create_filament(title, body, tags)`
+  - `create_filament(title, body, tags, dictation?)`
   - `search_filaments(query?, tags?, date_from?, date_to?, limit?, offset?)` — no query lists newest first
   - `get_filament(id)`
-  - `update_filament(id, title?, body?, tags?)`
+  - `update_filament(id, title?, body?, tags?, dictation?)` — a dictation comes with the new body
   - `delete_filament(id)` — soft delete
   - `list_tags()` — all tags with usage counts
+  - `get_writing_guide()`, `update_writing_guide(text, version)` — the writing guide
+  - `list_dictations(limit?, offset?)` — recent dictations beside their notes, for a voice check
 - **Web UI:** see `frontend-planning-doc.md`
 - **Backups:** automated nightly `pg_dump` to a location off the laptop
 
@@ -74,6 +77,7 @@ Dictation happens on the phone and custom connectors are remote MCP servers, so 
 - Web UI with Django templates, HTMX, and Tailwind (see `frontend-planning-doc.md`), behind Django login
 
 ### Future Phases
+- Keeping the user's voice: original dictations and the writing guide (built in step 17)
 - Voice mode capture, once it supports custom connector tools (no backend changes expected)
 - iOS Share Extension
 - Export all filaments to Markdown

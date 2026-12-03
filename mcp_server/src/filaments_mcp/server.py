@@ -1,4 +1,4 @@
-"""The FastMCP server: six tools, one per API route.
+"""The FastMCP server: nine tools, one per API route.
 
 Tool parameters are plain, described types so the published schema stays flat. Input is
 validated inside each tool with the shared `schemas` models, so validation failures and
@@ -19,16 +19,31 @@ from pydantic import BaseModel, Field, ValidationError
 from filaments_mcp import formatting
 from filaments_mcp.api_client import NOT_FOUND, ApiClient
 from filaments_mcp.config import Config, HttpConfig
-from schemas import MAX_TAGS, FilamentCreate, FilamentListParams, FilamentUpdate
+from schemas import (
+    MAX_TAGS,
+    DictationListParams,
+    FilamentCreate,
+    FilamentListParams,
+    FilamentUpdate,
+    GuideUpdate,
+)
 
 INSTRUCTIONS = f"""\
 Filaments is the user's private notes store. Save what they dictate as a note with a short
 title, a Markdown body and tags; find notes again by keyword, tag and date.
+- Before your first save or change in a conversation, call get_writing_guide and follow
+  it. It says how to keep the user's voice.
+- When a note comes from what the user said, pass their words unchanged as `dictation`,
+  even with mistakes and filler. Clean up only the body.
+- To change the guide, read the change back to the user in one sentence and call
+  update_writing_guide only after they say yes.
+- Always write notes in the first person, and never mention Claude in them, even if the
+  guide can't be read.
 - Before choosing tags, call list_tags and reuse existing tags where they fit.
   Use at most {MAX_TAGS} tags; they are normalized to lowercase-with-hyphens.
 - Dates are the user's local calendar days, written YYYY-MM-DD.
 - Only delete a note when the user explicitly asks.
-- Replies end with an id in brackets for follow-up calls. Never read ids aloud.
+- Replies end with an id or version in brackets for follow-up calls. Never read them aloud.
 """
 
 # MCP's destructiveHint defaults to true for tools that aren't read-only, so set it on
@@ -52,6 +67,7 @@ def _describe(model: type[BaseModel], field: str, extra: str = "") -> str:
 
 
 Id = Annotated[str, Field(description="The note's id, from the [id …] in an earlier reply.")]
+DictationText = Annotated[str | None, Field(description=_describe(FilamentCreate, "dictation"))]
 TagList = Annotated[
     list[str] | None,
     Field(description=_describe(FilamentCreate, "tags", "Reuse existing tags from list_tags.")),
@@ -136,10 +152,16 @@ def create_server(
         title: Annotated[str, Field(description=_describe(FilamentCreate, "title"))],
         body: Annotated[str, Field(description=_describe(FilamentCreate, "body"))],
         tags: TagList = None,
+        dictation: DictationText = None,
     ) -> str:
-        """Save a new note. Replies with a one-line confirmation."""
-        data = _validated(FilamentCreate, title=title, body=body, tags=tags or [])
-        filament = await api.request("POST", "filaments", json=data.model_dump(mode="json"))
+        """Save a new note, written by the writing guide. Replies with a one-line
+        confirmation."""
+        fields: dict[str, Any] = {"title": title, "body": body, "tags": tags or []}
+        if dictation is not None:
+            fields["dictation"] = dictation
+        data = _validated(FilamentCreate, **fields)
+        payload = data.model_dump(mode="json", exclude_none=True)
+        filament = await api.request("POST", "filaments", json=payload)
         return formatting.saved(filament)
 
     @mcp.tool(output_schema=None, annotations=READ_ONLY)
@@ -198,16 +220,32 @@ def create_server(
             list[str] | None,
             Field(description="Replaces all tags; [] removes them. Omit to keep them."),
         ] = None,
+        dictation: Annotated[
+            str | None,
+            Field(
+                description=_describe(
+                    FilamentUpdate, "dictation", "Only the new words, sent with the new body."
+                )
+            ),
+        ] = None,
     ) -> str:
-        """Change a note's title, body or tags. Only the fields you send change."""
+        """Change a note's title, body or tags. Only the fields you send change. To add to
+        a note, send the whole body with the new words appended at the end."""
         path = _note_path(id)
         sent = {
             name: value
-            for name, value in {"title": title, "body": body, "tags": tags}.items()
+            for name, value in {
+                "title": title,
+                "body": body,
+                "tags": tags,
+                "dictation": dictation,
+            }.items()
             if value is not None
         }
-        changes = _validated(FilamentUpdate, **sent).changes()
-        filament = await api.request("PATCH", path, json=changes)
+        update = _validated(FilamentUpdate, **sent)
+        changes = update.changes()
+        payload = changes | ({"dictation": update.dictation} if dictation is not None else {})
+        filament = await api.request("PATCH", path, json=payload)
         return formatting.updated(filament, changes)
 
     @mcp.tool(output_schema=None, annotations=DELETES)
@@ -219,5 +257,33 @@ def create_server(
     async def list_tags() -> str:
         """All tags in use with how many notes have each, most used first."""
         return formatting.tag_counts(await api.request("GET", "tags"))
+
+    @mcp.tool(output_schema=None, annotations=READ_ONLY)
+    async def get_writing_guide() -> str:
+        """The user's writing guide: how to write and change notes in their voice. Read it
+        before your first save or change in a conversation."""
+        return formatting.guide(await api.request("GET", "guide"))
+
+    @mcp.tool(output_schema=None, annotations=OVERWRITES)
+    async def update_writing_guide(
+        text: Annotated[str, Field(description=_describe(GuideUpdate, "text"))],
+        version: Annotated[str, Field(description=_describe(GuideUpdate, "version"))],
+    ) -> str:
+        """Replace the whole writing guide. Only after reading the change back to the user
+        and hearing yes."""
+        data = _validated(GuideUpdate, text=text, version=version)
+        await api.request("PUT", "guide", json=data.model_dump(mode="json"))
+        return formatting.guide_updated()
+
+    @mcp.tool(output_schema=None, annotations=READ_ONLY)
+    async def list_dictations(
+        limit: Annotated[int, Field(description=_describe(DictationListParams, "limit"))] = 5,
+        offset: Annotated[int, Field(description=_describe(DictationListParams, "offset"))] = 0,
+    ) -> str:
+        """The user's recent dictations, each beside the note as it reads now. For a voice
+        check: compare them, then suggest guide changes for the user to approve."""
+        params = _validated(DictationListParams, limit=limit, offset=offset)
+        page = await api.request("GET", "dictations", params=params.model_dump(mode="json"))
+        return formatting.dictations(page)
 
     return mcp

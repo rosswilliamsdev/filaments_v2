@@ -1,0 +1,17 @@
+{% comment %}
+  "What I said": the user's dictations for the open filament, word for word, oldest first.
+  Read-only (also in the editor) and plain text: never rendered as Markdown.
+{% endcomment %}
+{% if dictations %}
+  <details class="dictations mt-8 border-t border-neutral-200 pt-4">
+    <summary class="disclosure">What I said</summary>
+    <ol class="mt-3 space-y-4">
+      {% for dictation in dictations %}
+        <li>
+          <p class="font-mono text-xs text-neutral-500"><time datetime="{{ dictation.created_at|date:'c' }}">{{ dictation.created_at|date:"M j, Y, g:i A" }}</time></p>
+          <p class="dictation-text mt-1">{{ dictation.text }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  </details>
+{% endif %}
