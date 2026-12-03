@@ -8,7 +8,7 @@ import uuid
 
 from django.utils import timezone
 from ninja import Query, Router, Status
-from ninja.errors import HttpError
+from ninja.errors import HttpError, ValidationError
 
 from filaments import queries, services
 from filaments.models import Filament
@@ -52,6 +52,13 @@ def get_active_filament(filament_id: str) -> Filament:
         raise HttpError(404, NOT_FOUND) from None
 
 
+def close_tag_error(exc: services.CloseTag) -> ValidationError:
+    """A refused close tag, shaped like Ninja's own 422 so the MCP client reads it the same."""
+    return ValidationError(
+        [{"type": "close_tag", "loc": ["body", "data", "tags"], "msg": str(exc)}]
+    )
+
+
 @router.get("", response=FilamentList)
 def list_filaments(request, params: Query[FilamentListParams]):
     """List newest first, or search with `q`; tags, dates and paging filter either way."""
@@ -66,7 +73,10 @@ def list_filaments(request, params: Query[FilamentListParams]):
 
 @router.post("", response={201: FilamentOut})
 def create_filament(request, data: FilamentCreate):
-    filament = services.create_filament(data, source=Filament.Source.CLAUDE)
+    try:
+        filament = services.create_filament(data, source=Filament.Source.CLAUDE)
+    except services.CloseTag as exc:
+        raise close_tag_error(exc) from None
     return Status(201, to_out(filament))
 
 
@@ -80,7 +90,11 @@ def get_filament(request, filament_id: str):
 @router.patch("/{filament_id}", response={200: FilamentOut, 404: ErrorDetail})
 def update_filament(request, filament_id: str, data: FilamentUpdate):
     filament = get_active_filament(filament_id)
-    return to_out(services.update_filament(filament, data.changes(), dictation=data.dictation))
+    try:
+        updated = services.update_filament(filament, data.changes(), dictation=data.dictation)
+    except services.CloseTag as exc:
+        raise close_tag_error(exc) from None
+    return to_out(updated)
 
 
 @router.delete("/{filament_id}", response={200: FilamentOut, 404: ErrorDetail})

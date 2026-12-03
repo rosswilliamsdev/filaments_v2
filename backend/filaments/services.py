@@ -10,14 +10,55 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from django.db import transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from filaments.default_guide import DEFAULT_GUIDE
 from filaments.models import Dictation, Filament, Tag, WritingGuide
-from schemas import FilamentCreate
+from schemas import FilamentCreate, close_tag_message, is_close
 
 
-def _tags_for(names: list[str]) -> list[Tag]:
+class CloseTag(Exception):
+    """A new tag is a spelling variant of an existing one (roadmap step 18).
+
+    Nothing is written: the existing tag always wins, and the message names it.
+    """
+
+    def __init__(self, new: str, existing: str, *, in_request: bool = False):
+        super().__init__(close_tag_message(new, existing, in_request=in_request))
+        self.new = new
+        self.existing = existing
+
+
+def _check_new_tags(new: list[str]) -> None:
+    """Refuse a new tag close to an existing tag, or to an earlier new tag in the request.
+
+    The existing tag named is the one on the most live filaments, then the first by name.
+    Only tags on live filaments count: the ones `list_tags` shows. A tag left only on
+    deleted notes can't block a name the user has no way to see.
+    """
+    existing = list(
+        Tag.objects.annotate(live=Count("filaments", filter=Q(filaments__deleted_at__isnull=True)))
+        .filter(live__gt=0)
+        .order_by("-live", "name")
+        .values_list("name", flat=True)
+    )
+    for i, name in enumerate(new):
+        match = next((tag for tag in existing if is_close(name, tag)), None)
+        if match is not None:
+            raise CloseTag(name, match)
+        # A later new tag in the same request must not be close to this one either.
+        earlier = next((tag for tag in new[:i] if is_close(name, tag)), None)
+        if earlier is not None:
+            raise CloseTag(name, earlier, in_request=True)
+
+
+def _tags_for(names: list[str], *, keep: frozenset[str] = frozenset()) -> list[Tag]:
+    """The Tag rows for `names`, creating the new ones; raises `CloseTag` first if a new
+    one is close to an existing tag. `keep` (the filament's current tags) is never refused.
+    """
+    known = set(Tag.objects.filter(name__in=names).values_list("name", flat=True)) | keep
+    _check_new_tags([name for name in names if name not in known])
     # get_or_create retries the lookup if a parallel request created the tag first.
     return [Tag.objects.get_or_create(name=name)[0] for name in names]
 
@@ -25,8 +66,9 @@ def _tags_for(names: list[str]) -> list[Tag]:
 @transaction.atomic
 def create_filament(data: FilamentCreate, *, source: Filament.Source) -> Filament:
     """Store a filament with its tags and, when sent, the user's dictation, all or nothing."""
+    tags = _tags_for(data.tags)  # may raise CloseTag before anything is written
     filament = Filament.objects.create(title=data.title, body=data.body, source=source)
-    filament.tags.set(_tags_for(data.tags))
+    filament.tags.set(tags)
     if data.dictation is not None:
         Dictation.objects.create(filament=filament, text=data.dictation)
     return filament
@@ -59,7 +101,12 @@ def update_filament(
     Writes only those columns (and `updated_at`), so a concurrent write to another field,
     for example a web edit landing while the API handles Claude's PATCH, isn't put back.
     A `dictation` (only from the API) is added as the filament's newest; earlier ones stay.
+    Tags are resolved first: a `CloseTag` refusal leaves nothing written.
     """
+    tags = None
+    if "tags" in changes:
+        current = frozenset(filament.tags.values_list("name", flat=True))
+        tags = _tags_for(changes["tags"], keep=current)
     if dictation is not None:
         Dictation.objects.create(filament=filament, text=dictation)
     for field in ("title", "body"):
@@ -68,8 +115,8 @@ def update_filament(
     # Always save: a tags-only change touches only the join table, and updated_at
     # (auto_now) should still move.
     filament.save(update_fields=[f for f in ("title", "body") if f in changes] + ["updated_at"])
-    if "tags" in changes:
-        filament.tags.set(_tags_for(changes["tags"]))
+    if tags is not None:
+        filament.tags.set(tags)
     return filament
 
 
@@ -144,6 +191,45 @@ def save_guide(text: str, *, expected_version: str) -> WritingGuide:
     guide.text = text
     guide.save(update_fields=["text", "updated_at"])
     return guide
+
+
+class TagMergeError(Exception):
+    """A merge that can't happen; the message is speakable."""
+
+
+class TagNotFound(TagMergeError):
+    """One of the two tags doesn't exist (the API answers 404)."""
+
+
+@transaction.atomic
+def merge_tags(from_name: str, into_name: str) -> int:
+    """Move every filament (live or soft-deleted) from one tag to another, then delete the
+    first. A filament with both keeps one link. `updated_at` isn't touched: retagging isn't
+    an edit of the note. Returns how many live filaments had `from_name`.
+    """
+    if from_name == into_name:
+        raise TagMergeError("Those are the same tag")
+    # Locked, so a parallel merge of the same tags waits instead of colliding.
+    names = [from_name, into_name]
+    tags = {tag.name: tag for tag in Tag.objects.select_for_update().filter(name__in=names)}
+    for name in names:
+        if name not in tags:
+            raise TagNotFound(f"There's no tag {name}")
+    source, target = tags[from_name], tags[into_name]
+    link = Filament.tags.through
+    moved = link.objects.filter(tag=source)
+    changed = moved.filter(filament__deleted_at__isnull=True).count()
+    already = set(link.objects.filter(tag=target).values_list("filament_id", flat=True))
+    link.objects.bulk_create(
+        [
+            link(filament_id=filament_id, tag=target)
+            for filament_id in moved.values_list("filament_id", flat=True)
+            if filament_id not in already
+        ],
+        ignore_conflicts=True,  # a link added since `already` was read is fine
+    )
+    source.delete()  # its remaining links cascade
+    return changed
 
 
 def soft_delete_filament(filament: Filament) -> Filament:

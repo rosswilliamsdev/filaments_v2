@@ -17,7 +17,7 @@ def server_env(**overrides: str) -> dict[str, str]:
 
 
 @pytest.mark.anyio
-async def test_stdio_server_lists_nine_tools():
+async def test_stdio_server_lists_ten_tools():
     # A real subprocess: if anything but protocol messages reached stdout, the client
     # would fail to parse them and this call would error.
     transport = StdioTransport(
@@ -28,7 +28,7 @@ async def test_stdio_server_lists_nine_tools():
     async with Client(transport) as client:
         tools = await client.list_tools()
 
-    assert len(tools) == 9
+    assert len(tools) == 10
 
 
 def test_missing_token_exits_naming_the_setting():

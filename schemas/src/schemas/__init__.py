@@ -16,7 +16,18 @@ from schemas.filaments import (
     FilamentUpdate,
 )
 from schemas.guide import MAX_GUIDE_LENGTH, GuideOut, GuideUpdate
-from schemas.tags import MAX_TAG_LENGTH, MAX_TAGS, TagWithCount, normalize_tag, normalize_tags
+from schemas.tags import (
+    MAX_TAG_LENGTH,
+    MAX_TAGS,
+    TagMerge,
+    TagMergeOut,
+    TagWithCount,
+    close_tag_message,
+    is_close,
+    normalize_tag,
+    normalize_tags,
+    tag_key,
+)
 
 __all__ = [
     "MAX_DICTATION_LENGTH",
@@ -35,7 +46,12 @@ __all__ = [
     "FilamentOut",
     "FilamentUpdate",
     "HealthStatus",
+    "TagMerge",
+    "TagMergeOut",
     "TagWithCount",
+    "close_tag_message",
+    "is_close",
     "normalize_tag",
     "normalize_tags",
+    "tag_key",
 ]

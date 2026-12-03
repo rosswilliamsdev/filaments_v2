@@ -20,6 +20,7 @@ MISCONFIGURED = "The notes server address looks wrong. Check FILAMENTS_API_URL."
 GUIDE_CHANGED = "The guide changed since you read it. Read it again, then make the change."
 # The API's own 404 detail for a missing or deleted filament (api/filaments.py).
 API_NOT_FOUND_DETAIL = "No filament with that id"
+API_NO_TAG_PREFIX = "There's no tag "
 
 
 class ApiClient:
@@ -77,6 +78,11 @@ def _parse(response: httpx.Response) -> Any:
     # page because FILAMENTS_API_URL lacks /api) means the route doesn't exist.
     if status == 404 and detail == API_NOT_FOUND_DETAIL:
         raise ToolError(NOT_FOUND)
+    # POST /api/tags/merge names the missing tag ("There's no tag dreamz"): pass it on.
+    if status == 404 and isinstance(detail, str) and detail.startswith(API_NO_TAG_PREFIX):
+        raise ToolError(detail)
+    if status == 422 and isinstance(detail, str):
+        raise ToolError(detail)
     if status == 404:
         logger.error("API route not found: %s. Is FILAMENTS_API_URL right?", where)
         raise ToolError(MISCONFIGURED)

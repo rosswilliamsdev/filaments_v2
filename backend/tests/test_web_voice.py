@@ -194,5 +194,7 @@ def test_seed_migration_has_its_own_copy():
     from filaments.default_guide import DEFAULT_GUIDE
 
     seed = import_module("filaments.migrations.0003_seed_writing_guide")
-    assert seed.DEFAULT_GUIDE == DEFAULT_GUIDE  # the same today; the migration never imports it
+    tag_rule = import_module("filaments.migrations.0004_guide_tag_rule")
+    # The seed plus later migrations give today's default; 0003 never imports it.
+    assert tag_rule.with_rule(seed.DEFAULT_GUIDE) == DEFAULT_GUIDE
     assert "default_guide" not in Path(seed.__file__).read_text(encoding="utf-8").split('"""')[2]

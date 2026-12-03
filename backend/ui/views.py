@@ -331,6 +331,9 @@ class FilamentEditView(HtmxLoginRequiredMixin, View):
             return self._respond(request, {**context, "state": "gone"}, 404)
         except services.FilamentConflict:
             return self._respond(request, {**context, "state": "conflict"}, 409)
+        except services.CloseTag as exc:
+            # A spelling variant of an existing tag: refused like any invalid field.
+            return self._respond(request, {**context, "state": "invalid", "error": str(exc)}, 422)
         filament = _find(filament_id)
         context.update(state="saved", card=FeedView._card(filament, feed, filament.pk))
         if result.written:

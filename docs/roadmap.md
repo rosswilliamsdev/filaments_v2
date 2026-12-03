@@ -35,6 +35,7 @@ Scope and design decisions live in [`docs/PRD.md`](docs/PRD.md), [`docs/backend-
 | 15 | In-place editing + auto-save | Phase 2 | 14 |
 | 16 | Mobile layout + accessibility pass | Phase 2 | 15 |
 | 17 | Keep the user's voice: original dictations + writing guide | Future | 11, 15 |
+| 18 | No near-duplicate tags: refuse close tags, merge tags | Future | 17 |
 
 Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alongside steps 4–7.
 
@@ -200,6 +201,12 @@ Settled in an explore session on 2026-12-02. Claude was smoothing out how the us
 - Nine MCP tools now; new routes `/api/guide` and `/api/dictations`; `/guide` added to the edge allowlist
 - Replaces the four filament rules kept in claude.ai memory (deleted there by hand)
 
+### 18. No near-duplicate tags (`add-tag-dedup`)
+Settled 2026-12-02. Today's tags already had `dream` and `dreams`.
+- **Refused on write:** a new tag that's only a spelling variant of an existing tag (singular/plural, hyphens, a missing, extra or swapped letter in tags of 7+ characters; never a changed letter or one tag inside another) is refused, by the API and the web editor alike, with "dreams is close to your existing tag dream; use dream". The existing tag always wins; no override. Claude re-saves with it without asking
+- **Writing guide rule:** check `list_tags` for plurals, synonyms and overlaps before making a tag (added to the live guide by migration 0004)
+- **`merge_tags`** tool and `POST /api/tags/merge`, for synonyms that slip through (Claude reads the merge back first)
+- **`merge_close_tags`** command: one-time cleanup of existing pairs (dry run first)
 
 ---
 
@@ -232,4 +239,8 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [ ] **Step 17, guide from chat:** say "remember: …" to Claude. It reads the rule back, saves only after your yes, and the rule shows at `/guide`. Edit the guide at `/guide`, then ask Claude to change it again in the same chat: it's told the guide changed and reads it again first
 - [ ] **Step 17, voice check:** after a few captures, ask Claude to check how it's been keeping your voice. It compares notes with what you said and suggests changes for you to approve
 - [ ] **Step 17, claude.ai memory:** ask Claude in the app to forget the filament-writing rules in its memory (date to-do lists, tag longer filaments generously, write in your voice and never mention Claude). Keep the OurFamilyWizard "no sign-offs" memory: it serves other drafts too
+- [x] **Step 18, deploy** (done 2026-12-02, curl checks passed; dry run listed `dream → dreams` and `to-do → todo`, both on 0 live notes)
+- [ ] **Step 18, cleanup:** decide on the dry-run list, then `docker compose exec web python manage.py merge_close_tags` (dry run), and `--apply` after you've seen the list
+- [ ] **Step 18, connector:** reconnect, so Claude sees ten tools
+- [ ] **Step 18, capture:** dictate a note that would naturally get the plural of an existing tag. It's saved with the existing tag and you're not asked. Then say "merge X into Y": Claude reads it back, and merges after your yes
 - [ ] **Step 16, keyboard and screen reader:** Tab from the top reaches "Skip to filaments"; Enter on a card puts focus on the title; Close returns to the card; Edit → title field, Done → title; Delete puts focus on Cancel, Esc returns to Delete. A VoiceOver (phone) or NVDA (PC) pass over open, edit, "Saved" being announced, and delete

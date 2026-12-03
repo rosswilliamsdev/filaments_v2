@@ -30,7 +30,7 @@ async def fails(client, tool: str, **arguments) -> str:
 # --- Tool list ------------------------------------------------------------------
 
 
-async def test_nine_tools_with_annotations(mcp_client):
+async def test_ten_tools_with_annotations(mcp_client):
     tools = {tool.name: tool for tool in await mcp_client.list_tools()}
 
     assert set(tools) == {
@@ -40,6 +40,7 @@ async def test_nine_tools_with_annotations(mcp_client):
         "update_filament",
         "delete_filament",
         "list_tags",
+        "merge_tags",
         "get_writing_guide",
         "update_writing_guide",
         "list_dictations",
@@ -57,6 +58,7 @@ async def test_nine_tools_with_annotations(mcp_client):
     assert tools["update_filament"].annotations.destructive_hint is True
     assert tools["delete_filament"].annotations.destructive_hint is True
     assert tools["update_writing_guide"].annotations.destructive_hint is True
+    assert tools["merge_tags"].annotations.destructive_hint is True
     assert "maxItems" not in str(tools["create_filament"].input_schema)
 
 

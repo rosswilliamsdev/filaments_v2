@@ -133,6 +133,14 @@ def dictations(page: Mapping[str, Any]) -> str:
     return "\n\n".join(blocks)
 
 
+def merged(result: Mapping[str, Any]) -> str:
+    noun = "note" if result["changed"] == 1 else "notes"
+    return (
+        f'Merged "{result["from_tag"]}" into "{result["into_tag"]}": '
+        f"{result['changed']} {noun} changed."
+    )
+
+
 def tag_counts(tags: Sequence[Mapping[str, Any]]) -> str:
     if not tags:
         return "No tags yet."

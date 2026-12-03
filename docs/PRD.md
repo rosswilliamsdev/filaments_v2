@@ -40,7 +40,7 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
 ### In Scope
 - **Capture via Claude:** Claude reads the writing guide, cleans up the spoken text the way the guide says, writes a title, picks tags (reusing existing ones via `list_tags`), and calls `create_filament`, passing what the user said word for word as `dictation`
 - **Keeping the user's voice** (step 17): the cleanup is light. It removes "um", filler "like", stutters and false starts and keeps the user's own wording. The rules live in one short **writing guide** stored in Filaments: Claude reads it before writing, changes it from chat only after the user confirms, and the user can edit it at `/guide`. Every dictated note keeps the user's **original dictation**, read-only and not searched, shown folded away as "What I said". On request, Claude runs a voice check: it compares notes with the originals and suggests guide changes for the user to approve
-- **Tags:** lowercase, hyphenated (punctuation and accents normalized away), ≤8 per filament
+- **Tags:** lowercase, hyphenated (punctuation and accents normalized away), ≤8 per filament. A new tag that's only a spelling variant of an existing one (singular/plural, hyphens, a missing, extra or swapped letter in longer tags) is refused in favour of the existing tag, which Claude then uses without asking (step 18)
 - **Search:** Postgres full-text search on title and body (English stemming), where keywords also match tag names; filterable by tags and date range
 - **MCP tools:**
   - `create_filament(title, body, tags, dictation?)`
@@ -49,6 +49,7 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
   - `update_filament(id, title?, body?, tags?, dictation?)` — a dictation comes with the new body
   - `delete_filament(id)` — soft delete
   - `list_tags()` — all tags with usage counts
+  - `merge_tags(from_tag, into_tag)` — move every note from one tag to another, after the user confirms
   - `get_writing_guide()`, `update_writing_guide(text, version)` — the writing guide
   - `list_dictations(limit?, offset?)` — recent dictations beside their notes, for a voice check
 - **Web UI:** see `frontend-planning-doc.md`

@@ -1,4 +1,4 @@
-"""The FastMCP server: nine tools, one per API route.
+"""The FastMCP server: ten tools, one per API route.
 
 Tool parameters are plain, described types so the published schema stays flat. Input is
 validated inside each tool with the shared `schemas` models, so validation failures and
@@ -26,6 +26,7 @@ from schemas import (
     FilamentListParams,
     FilamentUpdate,
     GuideUpdate,
+    TagMerge,
 )
 
 INSTRUCTIONS = f"""\
@@ -41,6 +42,9 @@ title, a Markdown body and tags; find notes again by keyword, tag and date.
   guide can't be read.
 - Before choosing tags, call list_tags and reuse existing tags where they fit.
   Use at most {MAX_TAGS} tags; they are normalized to lowercase-with-hyphens.
+- If a save is refused because a tag is close to an existing one, use the existing tag
+  and save again. Don't ask the user.
+- Only merge tags after reading the merge back to the user and hearing yes.
 - Dates are the user's local calendar days, written YYYY-MM-DD.
 - Only delete a note when the user explicitly asks.
 - Replies end with an id or version in brackets for follow-up calls. Never read them aloud.
@@ -257,6 +261,17 @@ def create_server(
     async def list_tags() -> str:
         """All tags in use with how many notes have each, most used first."""
         return formatting.tag_counts(await api.request("GET", "tags"))
+
+    @mcp.tool(output_schema=None, annotations=DELETES)
+    async def merge_tags(
+        from_tag: Annotated[str, Field(description=_describe(TagMerge, "from_tag"))],
+        into_tag: Annotated[str, Field(description=_describe(TagMerge, "into_tag"))],
+    ) -> str:
+        """Move every note from one tag to another and remove the first tag. Can't be
+        undone: only after reading the merge back to the user and hearing yes."""
+        data = _validated(TagMerge, from_tag=from_tag, into_tag=into_tag)
+        result = await api.request("POST", "tags/merge", json=data.model_dump(mode="json"))
+        return formatting.merged(result)
 
     @mcp.tool(output_schema=None, annotations=READ_ONLY)
     async def get_writing_guide() -> str:
