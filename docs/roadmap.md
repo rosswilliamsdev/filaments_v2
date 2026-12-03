@@ -205,7 +205,7 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 
 - [ ] **Step 11:** the 7-day dictation log (`docs/acceptance.md`)
 - [x] **Step 12, phone** (passed 2026-12-01): the shell at 375px (stacked, no sideways scroll, 44px header buttons); from the phone, sign in at `https://myfilaments.dev/` and run acceptance check 2 in Claude to confirm the connector still works
-- [ ] **Step 12, desktop:** the shell at desktop width (panes side by side, no sideways scroll, focus rings)
+- [x] **Step 12, desktop** (passed 2026-12-02): the shell at desktop width (panes side by side, no sideways scroll, focus rings)
 - [x] **Step 15, deploy** (done 2026-12-01, curl checks passed): `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/static/js/editor.js` → 200, `/filaments/<uuid>/edit` → 302 to login, `/api/`, `/admin/`, `/o/introspect/` → 404
 - [ ] **Step 15, browser:** Edit, then change the title, tags and body (Saving… → Saved; the card follows; Done shows the rendered body). Empty the title, and enter 9 tags (message by the field, nothing saved). Stop `web` mid-edit (`docker compose stop web`): "Not saved, retrying…", then after 5 tries "Not saved" + Retry; start it again and press Retry → Saved. With a failed save, click another card / Close / Done (asked first; Stay keeps the text) and reload the tab (browser asks). Edit the same filament from Claude while the editor is open, then type (→ "Changed elsewhere", nothing overwritten). Delete → Cancel; Delete → Yes (pane closes, card gone, count and "Deleted …" notice, Back doesn't reopen it)
 - [x] **Step 15, phone** (passed 2026-12-01): open a filament, Edit, change the body, Done; Delete → Yes
