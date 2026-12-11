@@ -3,8 +3,7 @@
 Every night at 03:00 the server backs up the whole database. It encrypts the backup, copies it
 to your cloud drive, and then permanently removes filaments deleted more than 30 days ago.
 This page covers the one-time setup, how to tell whether backups are working, and how to
-restore. The code is in `ops/`. For a click-by-click Google Drive checklist, see
-[backup-setup.md](../backup-setup.md).
+restore. The code is in `ops/`.
 
 The server is a Windows 11 PC running Docker Desktop. The scripts in `ops/` are bash, so they
 run in the PC's WSL Ubuntu, and Windows Task Scheduler starts them. They also run unchanged on
@@ -26,7 +25,7 @@ backup is unreadable. Store it before you do anything else.
 ## 1. One-time setup
 
 All of this runs in **Ubuntu** (WSL) on the server, in the repo folder
-(`cd /mnt/c/Users/info/code/filaments_v2`), unless it says PowerShell.
+(`cd /mnt/c/Users/<you>/code/filaments_v2`), unless it says PowerShell.
 
 ### Docker from Ubuntu
 
@@ -94,7 +93,7 @@ Cron inside WSL runs only while Ubuntu is running, so it would miss nights. Use 
 instead. In **PowerShell**:
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu --cd /mnt/c/Users/info/code/filaments_v2 -- bash -c 'ops/backup.sh --purge >>logs/backup.log 2>&1'"
+$action = New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d Ubuntu --cd /mnt/c/Users/<you>/code/filaments_v2 -- bash -c 'ops/backup.sh --purge >>logs/backup.log 2>&1'"
 $trigger = New-ScheduledTaskTrigger -Daily -At 3am
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable
 Register-ScheduledTask -TaskName "Filaments backup" -Action $action -Trigger $trigger -Settings $settings
