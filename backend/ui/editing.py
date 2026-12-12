@@ -62,7 +62,11 @@ def parse_version(raw: str | None) -> datetime | None:
 
 
 def _message(field: str, exc: ValidationError) -> str:
-    error = exc.errors()[0]
+    return error_message(field, exc.errors()[0])
+
+
+def error_message(field: str, error: dict) -> str:
+    """One pydantic error on `field`, in the words the web UI shows beside it."""
     if field == "title":
         if error["type"] == "string_too_short":
             return "Title can't be empty"

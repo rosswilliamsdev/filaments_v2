@@ -219,3 +219,53 @@ def test_timestamps_returned_in_home_timezone(client, filament, settings):
     assert created_at.startswith("2026-11-22T11:53:10")
     assert created_at.endswith("-06:00")
     assert dt.datetime.fromisoformat(created_at) == stored
+
+
+# --- Uploads (step 19): original_filename ---------------------------------------------
+
+
+def _uploaded(title="Lease", body="Deposit is $1,200.") -> Filament:
+    from filaments.uploads import read_upload
+
+    raw = f"# {title}\n\n{body}\n".encode()
+    return services.create_upload(
+        title=title, tags=["housing"], document=read_upload("lease.md", raw)
+    )
+
+
+def test_get_uploaded_filament_names_its_original(client):
+    filament = _uploaded()
+
+    data = client.get(f"{URL}/{filament.pk}").json()
+
+    assert data["source"] == "upload"
+    assert data["original_filename"] == "lease.md"
+    assert "data" not in data
+
+
+def test_get_claude_filament_has_null_original(client, filament):
+    data = client.get(f"{URL}/{filament['id']}").json()
+
+    assert data["original_filename"] is None
+
+
+def test_create_response_has_null_original(client):
+    assert send(client, "post", URL, CAPTURE).json()["original_filename"] is None
+
+
+def test_search_results_name_the_original(client, filament):
+    _uploaded(body="Deposit for the album studio")
+
+    items = client.get(URL, {"q": "album"}).json()["items"]
+
+    names = {item["title"]: item["original_filename"] for item in items}
+    assert names == {"Lease": "lease.md", "Album cover ideas": None}
+
+
+def test_update_keeps_upload_source(client):
+    filament = _uploaded()
+
+    data = send(client, "patch", f"{URL}/{filament.pk}", {"title": "Lease 2026"}).json()
+
+    assert data["source"] == "upload"
+    assert data["original_filename"] == "lease.md"

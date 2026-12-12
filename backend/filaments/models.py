@@ -41,6 +41,7 @@ class Filament(models.Model):
     class Source(models.TextChoices):
         CLAUDE = "claude", "Claude"
         WEB = "web", "Web"
+        UPLOAD = "upload", "Upload"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=200)
@@ -81,7 +82,7 @@ class Filament(models.Model):
                 name="filament_body_not_blank",
             ),
             models.CheckConstraint(
-                condition=models.Q(source__in=["claude", "web"]),
+                condition=models.Q(source__in=["claude", "web", "upload"]),
                 name="filament_source_valid",
             ),
         ]
@@ -92,6 +93,15 @@ class Filament(models.Model):
     def soft_delete(self) -> None:
         self.deleted_at = timezone.now()
         self.save(update_fields=["deleted_at"])
+
+    @property
+    def original_filename(self) -> str | None:
+        """The uploaded file's name, or None. Read with `select_related("original")` (and
+        `defer("original__data")`) in lists, or each row costs a query."""
+        try:
+            return self.original.filename
+        except Original.DoesNotExist:
+            return None
 
 
 class Dictation(models.Model):
@@ -118,6 +128,43 @@ class Dictation(models.Model):
 
     def __str__(self) -> str:
         return f"Dictation for {self.filament_id} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class Original(models.Model):
+    """The file a filament was uploaded from, kept exactly as received (step 19).
+
+    Read-only: editing the filament never touches it. At most one per filament (the
+    one-to-one is the primary key). Stored in Postgres so `pg_dump` backs it up; removed
+    with its filament by the purge (CASCADE). Only the download view reads `data`.
+    """
+
+    class Kind(models.TextChoices):
+        MARKDOWN = "markdown", "Markdown"
+        PDF = "pdf", "PDF"
+
+    filament = models.OneToOneField(
+        Filament, on_delete=models.CASCADE, primary_key=True, related_name="original"
+    )
+    filename = models.CharField(max_length=255)
+    kind = models.CharField(max_length=10, choices=Kind)
+    size = models.PositiveIntegerField()
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["markdown", "pdf"]),
+                name="original_kind_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(filename__regex=r"\S"),
+                name="original_filename_not_blank",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.filename
 
 
 class WritingGuide(models.Model):

@@ -1,0 +1,9 @@
+{% comment %}
+  An uploaded filament's file (openspec document-upload): always a download, never shown inline.
+{% endcomment %}
+{% if original %}
+  <p class="mt-3 text-sm text-neutral-600">
+    Original file:
+    <a href="{{ original.url }}" download class="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 md:min-h-0">{{ original.filename }} ({{ original.size }})</a>
+  </p>
+{% endif %}

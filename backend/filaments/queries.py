@@ -68,6 +68,11 @@ def _start_of_day(day: dt.date) -> dt.datetime:
     return timezone.make_aware(dt.datetime.combine(day, dt.time.min))
 
 
+def with_original(qs: QuerySet[Filament]) -> QuerySet[Filament]:
+    """Join each filament's uploaded file for `original_filename`, never loading its bytes."""
+    return qs.select_related("original").defer("original__data")
+
+
 def search_filaments(params: FilamentListParams) -> tuple[QuerySet[Filament], int]:
     """Return (the requested page, total matches). All filters combine with AND."""
     qs = Filament.objects.all()
@@ -92,7 +97,7 @@ def search_filaments(params: FilamentListParams) -> tuple[QuerySet[Filament], in
         qs = qs.order_by("-created_at", "-id")
 
     total = qs.count()
-    page = qs.prefetch_related("tags")[params.offset : params.offset + params.limit]
+    page = with_original(qs).prefetch_related("tags")[params.offset : params.offset + params.limit]
     return page, total
 
 

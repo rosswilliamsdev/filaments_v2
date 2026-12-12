@@ -14,7 +14,8 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from filaments.default_guide import DEFAULT_GUIDE
-from filaments.models import Dictation, Filament, Tag, WritingGuide
+from filaments.models import Dictation, Filament, Original, Tag, WritingGuide
+from filaments.uploads import Document
 from schemas import FilamentCreate, close_tag_message, is_close
 
 
@@ -30,6 +31,16 @@ class CloseTag(Exception):
         self.existing = existing
 
 
+def _live_tag_names() -> list[str]:
+    """Tags on live filaments (the ones `list_tags` shows), most used first, then by name."""
+    return list(
+        Tag.objects.annotate(live=Count("filaments", filter=Q(filaments__deleted_at__isnull=True)))
+        .filter(live__gt=0)
+        .order_by("-live", "name")
+        .values_list("name", flat=True)
+    )
+
+
 def _check_new_tags(new: list[str]) -> None:
     """Refuse a new tag close to an existing tag, or to an earlier new tag in the request.
 
@@ -37,12 +48,7 @@ def _check_new_tags(new: list[str]) -> None:
     Only tags on live filaments count: the ones `list_tags` shows. A tag left only on
     deleted notes can't block a name the user has no way to see.
     """
-    existing = list(
-        Tag.objects.annotate(live=Count("filaments", filter=Q(filaments__deleted_at__isnull=True)))
-        .filter(live__gt=0)
-        .order_by("-live", "name")
-        .values_list("name", flat=True)
-    )
+    existing = _live_tag_names()
     for i, name in enumerate(new):
         match = next((tag for tag in existing if is_close(name, tag)), None)
         if match is not None:
@@ -71,6 +77,40 @@ def create_filament(data: FilamentCreate, *, source: Filament.Source) -> Filamen
     filament.tags.set(tags)
     if data.dictation is not None:
         Dictation.objects.create(filament=filament, text=data.dictation)
+    return filament
+
+
+def prefer_existing_tags(names: list[str]) -> list[str]:
+    """Suggested tags with each spelling variant swapped for the existing tag it's close
+    to (the one `_check_new_tags` would name), so a prefilled form isn't refused. Used for
+    the upload form's prefill only; typed tags get the normal refusal instead."""
+    existing = _live_tag_names()
+    known = set(existing)
+    preferred = []
+    for name in names:
+        if name not in known:
+            name = next((tag for tag in existing if is_close(name, tag)), name)
+        preferred.append(name)
+    return list(dict.fromkeys(preferred))
+
+
+@transaction.atomic
+def create_upload(*, title: str, tags: list[str], document: Document) -> Filament:
+    """Store an uploaded document as a filament with its original file, all or nothing.
+
+    Title and tags go through `FilamentCreate` like Claude's writes (so the same 422
+    messages apply); a close tag raises `CloseTag` before anything is written. The
+    one-tag minimum is the upload form's rule, checked by the view.
+    """
+    data = FilamentCreate(title=title, body=document.body, tags=tags)
+    filament = create_filament(data, source=Filament.Source.UPLOAD)
+    Original.objects.create(
+        filament=filament,
+        filename=document.filename,
+        kind=document.kind,
+        size=len(document.data),
+        data=document.data,
+    )
     return filament
 
 

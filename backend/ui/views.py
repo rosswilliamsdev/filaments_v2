@@ -6,18 +6,20 @@ from urllib.parse import quote, urlsplit
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
-from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils.cache import add_never_cache_headers, patch_vary_headers
+from django.utils.http import content_disposition_header
 from django.views import View
 from pydantic import ValidationError
 
 from filaments import services
-from filaments.models import Filament
-from filaments.queries import search_filaments
-from schemas import MAX_GUIDE_LENGTH, GuideUpdate
-from ui.editing import parse_field, parse_version, tags_text
+from filaments.models import Filament, Original
+from filaments.queries import search_filaments, with_original
+from filaments.uploads import MAX_FILE_BYTES, UploadRefused, read_upload
+from schemas import MAX_GUIDE_LENGTH, FilamentCreate, GuideUpdate
+from ui.editing import error_message, parse_field, parse_version, split_tags, tags_text
 from ui.feed import PAGE_SIZE, excerpt, feed_url, filament_path, parse_params
 from ui.markdown import render as render_markdown
 
@@ -117,7 +119,17 @@ def _never_cached(response):
 def _find(filament_id: uuid.UUID | None) -> Filament | None:
     if filament_id is None:
         return None
-    return Filament.objects.prefetch_related("tags", "dictations").filter(pk=filament_id).first()
+    qs = with_original(Filament.objects.prefetch_related("tags", "dictations"))
+    return qs.filter(pk=filament_id).first()
+
+
+def human_size(size: int) -> str:
+    """`120 KB`, `1.4 MB`, `512 bytes`: file sizes as people say them (1 KB = 1,024 bytes)."""
+    if size < 1024:
+        return f"{size} byte{'' if size == 1 else 's'}"
+    if round(size / 1024) < 1024:  # 1,048,500 bytes is "1.0 MB", not "1024 KB"
+        return f"{round(size / 1024)} KB"
+    return f"{size / (1024 * 1024):.1f} MB"
 
 
 def _tag_links(filament, feed) -> list[dict]:
@@ -281,6 +293,13 @@ class FeedView(HtmxLoginRequiredMixin, View):
             detail["tags"] = _tag_links(filament, feed)
             # The user's own words, oldest first: shown read-only, never edited here.
             detail["dictations"] = list(filament.dictations.all())
+            if filament.original_filename:  # an upload: link its file
+                original = filament.original
+                detail["original"] = {
+                    "filename": original.filename,
+                    "size": human_size(original.size),
+                    "url": f"{filament_path(filament.pk)}/original",
+                }
         return detail
 
 
@@ -458,3 +477,157 @@ class GuideView(HtmxLoginRequiredMixin, View):
             "max_length": MAX_GUIDE_LENGTH,
         }
         return _never_cached(render(request, "ui/guide.html", context, status=status))
+
+
+# --- Upload (step 19) ---------------------------------------------------------------
+
+UPLOAD_FIELDS = ("file", "title", "tags")
+NO_FILE = "Choose a file."
+NO_TAGS = "Add at least one tag."
+TOO_LARGE = "Files can be at most 5 MB."
+CHOOSE_AGAIN = "Choose the file again."
+
+
+def _field_errors(exc: ValidationError) -> dict[str, str]:
+    """The first message for each field; a body error is about the file's text."""
+    errors: dict[str, str] = {}
+    for error in exc.errors():
+        field = str(error["loc"][0]) if error["loc"] else "file"
+        field = "file" if field == "body" else field
+        errors.setdefault(field, error_message(field, error))
+    return errors
+
+
+class UploadView(HtmxLoginRequiredMixin, View):
+    """`/upload`: one Markdown or PDF file becomes a filament (openspec document-upload).
+
+    GET shows the form. Picking a file posts it with `step=read` (HTMX): the file is read,
+    nothing is saved, and the title and tags fields come back prefilled. Submitting is a
+    plain form POST that sends the file again, so nothing is kept between the two.
+    """
+
+    def handle_no_permission(self):
+        # A signed-out file read (HTMX POST) would get the mixin's bare 401, which this
+        # page doesn't show: send the browser to sign in instead (the file must be picked
+        # again either way).
+        request = self.request
+        if request.headers.get("HX-Request") and not request.user.is_authenticated:
+            login = redirect_to_login("/upload", self.get_login_url(), REDIRECT_FIELD_NAME)
+            response = HttpResponse(status=204)
+            response["HX-Redirect"] = login["Location"]
+            return response
+        return super().handle_no_permission()
+
+    def get(self, request):
+        return self._form(request, {"title": "", "tags": ""}, {})
+
+    def post(self, request):
+        values = {
+            "title": request.POST.get("title", ""),
+            "tags": request.POST.get("tags", ""),
+        }
+        upload = request.FILES.get("file")
+        document, file_error = self._read(upload)
+        if request.POST.get("step") == "read":
+            return self._prefill(request, values, document, file_error)
+
+        errors = {"file": file_error} if file_error else {}
+        tags = split_tags(values["tags"])
+        if not tags:
+            errors["tags"] = NO_TAGS
+        title = values["title"].strip() or (document.title_hint if document else "")
+        if document is None or errors:
+            # Still check the title and tags, so every problem shows at once.
+            errors = {**self._check(title or "untitled", tags), **errors}
+            return self._refused(request, values, errors, file_sent=upload is not None)
+        try:
+            filament = services.create_upload(title=title, tags=tags, document=document)
+        except ValidationError as exc:
+            return self._refused(request, values, _field_errors(exc), file_sent=True)
+        except services.CloseTag as exc:
+            return self._refused(request, values, {"tags": str(exc)}, file_sent=True)
+        response = redirect("filament", pk=filament.pk)
+        response.status_code = 303  # see other: the next GET opens the new filament
+        return _never_cached(response)
+
+    @staticmethod
+    def _read(upload):
+        if upload is None:
+            return None, NO_FILE
+        if upload.size > MAX_FILE_BYTES:  # before reading it into memory
+            return None, TOO_LARGE
+        try:
+            return read_upload(upload.name, upload.read()), None
+        except UploadRefused as exc:
+            return None, str(exc)
+
+    @staticmethod
+    def _check(title: str, tags: list[str]) -> dict[str, str]:
+        try:
+            FilamentCreate(title=title, body="-", tags=tags)
+        except ValidationError as exc:
+            return {k: v for k, v in _field_errors(exc).items() if k in ("title", "tags")}
+        return {}
+
+    def _prefill(self, request, values, document, file_error):
+        """The fields part of the form: fill the empty ones from the file, save nothing."""
+        if file_error:
+            return self._fields(request, values, {"file": file_error}, status=422)
+        if not values["title"].strip():
+            values["title"] = document.title_hint
+        if not values["tags"].strip() and document.tag_hints:
+            values["tags"] = ", ".join(services.prefer_existing_tags(document.tag_hints))
+        return self._fields(request, values, {})
+
+    def _refused(self, request, values, errors, *, file_sent):
+        # A browser can't refill a file field, so the form asks for the file again.
+        hint = CHOOSE_AGAIN if file_sent and "file" not in errors else None
+        return self._form(request, values, errors, hint=hint, status=422)
+
+    @staticmethod
+    def _context(values, errors, hint=None):
+        return {"values": values, "errors": errors, "file_hint": hint}
+
+    def _fields(self, request, values, errors, status=200):
+        context = self._context(values, errors)
+        return _never_cached(
+            render(request, "ui/partials/upload_fields.html", context, status=status)
+        )
+
+    def _form(self, request, values, errors, *, hint=None, status=200):
+        context = self._context(values, errors, hint)
+        return _never_cached(render(request, "ui/upload.html", context, status=status))
+
+
+class FilamentOriginalView(HtmxLoginRequiredMixin, View):
+    """`/filaments/<id>/original`: the uploaded file, always as a download.
+
+    Never shown inline: nothing a user uploaded is rendered on this site's origin (no
+    stored XSS through an HTML or SVG file). Only live filaments: a deleted one is 404.
+    """
+
+    CONTENT_TYPES = {
+        Original.Kind.PDF: "application/pdf",
+        Original.Kind.MARKDOWN: "text/markdown; charset=utf-8",
+    }
+
+    def get(self, request, pk):
+        filament_id = _as_uuid(pk)
+        original = (
+            Original.objects.filter(filament_id=filament_id, filament__deleted_at__isnull=True)
+            .only("filename", "kind", "data")
+            .first()
+            if filament_id
+            else None
+        )
+        if original is None:
+            raise Http404("No original file")
+        response = HttpResponse(
+            bytes(original.data), content_type=self.CONTENT_TYPES[original.kind]
+        )
+        response["Content-Disposition"] = content_disposition_header(
+            as_attachment=True, filename=original.filename
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "private, no-store"
+        return response

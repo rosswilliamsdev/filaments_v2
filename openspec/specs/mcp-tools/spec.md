@@ -3,7 +3,6 @@
 ## Purpose
 The MCP server Claude talks to: tools mapped one-to-one onto the API, input validated with the shared schemas, replies and errors short enough to be read aloud, and a stdio entry point for local use. The same tools are served over Streamable HTTP at `/mcp` for claude.ai, with every request checked by OAuth introspection.
 ## Requirements
-
 ### Requirement: Tools map one-to-one onto API routes
 The MCP server SHALL expose exactly these ten tools, each calling one API route with the service token:
 - `create_filament` (POST `/api/filaments`)
@@ -77,11 +76,15 @@ The server SHALL NOT access the database or import Django.
 - **THEN** the tool fails with a readable message naming `date_from`
 
 ### Requirement: Reading, editing and deleting a note
-`get_filament` SHALL reply with the title, local date and time, tags and the full body. `update_filament` SHALL accept an optional `dictation` (the words of this addition or change, exactly as received). It SHALL send only the fields Claude provided, validated with `FilamentUpdate`, and reply `Updated "<title>".` naming what changed. `delete_filament` SHALL reply `Deleted "<title>".`
+`get_filament` SHALL reply with the title, local date and time, tags and the full body. When the note was uploaded, the reply SHALL also include the line `Uploaded from <filename>.` before the body. `update_filament` SHALL accept an optional `dictation` (the words of this addition or change, exactly as received). It SHALL send only the fields Claude provided, validated with `FilamentUpdate`, and reply `Updated "<title>".` naming what changed. Updating an uploaded note SHALL keep its source and original file. `delete_filament` SHALL reply `Deleted "<title>".`
 
 #### Scenario: Read in full
 - **WHEN** Claude gets a note
 - **THEN** the reply includes the whole body, not an excerpt
+
+#### Scenario: Read an uploaded note
+- **WHEN** Claude gets a note uploaded from `lease.pdf`
+- **THEN** the reply includes `Uploaded from lease.pdf.` and the whole body
 
 #### Scenario: Change only the tags
 - **WHEN** Claude calls `update_filament` with only `tags` ["art"]
@@ -166,3 +169,4 @@ Tool failures SHALL be raised as tool errors with plain-language messages and no
 #### Scenario: Misconfigured HTTP mode
 - **WHEN** `--http` starts without the introspection credentials or with an `http://` public URL
 - **THEN** it exits with an error naming the missing or invalid setting
+

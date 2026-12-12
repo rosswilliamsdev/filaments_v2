@@ -2,16 +2,14 @@
 
 ## Purpose
 How Filaments is reachable from the internet: a Cloudflare Tunnel to a Caddy edge that allowlists only the MCP endpoint and the OAuth sign-in paths, Compose profiles that keep the tunnel off development machines, and the Django settings needed behind the proxies.
-
 ## Requirements
-
 ### Requirement: Only the MCP endpoint and sign-in are public
 The `edge` service SHALL be the only service the tunnel reaches. It SHALL forward:
 - `/mcp` and `/.well-known/oauth-protected-resource` (and paths under it) to the MCP server;
 - `/.well-known/oauth-authorization-server`, `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, `/accounts/login/`, `/accounts/logout/` and `/accounts/signed-in/` to Django;
-- the web UI's home page `/`, its filament pages under `/filaments/` (including each filament's edit and delete actions), its writing guide page `/guide`, and its own static files under `/static/css/`, `/static/fonts/`, `/static/vendor/` and `/static/js/` to Django.
+- the web UI's home page `/`, its filament pages under `/filaments/` (including each filament's edit, delete and original-file paths), its upload page `/upload`, its writing guide page `/guide`, and its own static files under `/static/css/`, `/static/fonts/`, `/static/vendor/` and `/static/js/` to Django.
 
-It SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
+It SHALL refuse a request body over 20 MB on `/upload` with 413, without contacting Django. It SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
 
 #### Scenario: API unreachable from outside
 - **WHEN** a request for `/api/filaments`, `/api/health`, `/api/guide` or `/api/dictations` arrives through the edge
@@ -45,12 +43,24 @@ It SHALL answer every other path with 404 without contacting any backend. The al
 - **WHEN** a signed-out browser opens `/guide` through the edge
 - **THEN** it is redirected to `/accounts/login/` with `/guide` as `next`
 
+#### Scenario: Upload page reachable behind login
+- **WHEN** a signed-out browser opens `/upload` through the edge
+- **THEN** it is redirected to `/accounts/login/` with `/upload` as `next`
+
+#### Scenario: Original file behind login
+- **WHEN** a signed-out browser opens `/filaments/<id>/original` through the edge
+- **THEN** it is redirected to `/accounts/login/` and no file is sent
+
+#### Scenario: Oversized upload stopped at the edge
+- **WHEN** a 25 MB body is posted to `/upload` through the edge
+- **THEN** the response is 413 and Django receives nothing
+
 #### Scenario: Only the filament pages are added
 - **WHEN** a request for `/filaments` without an id, or for `/api/filaments/<id>`, arrives through the edge
 - **THEN** the response is 404
 
-#### Scenario: Only the guide page itself is added
-- **WHEN** a request for `/guide/anything` arrives through the edge
+#### Scenario: Only the guide and upload pages themselves are added
+- **WHEN** a request for `/guide/anything` or `/upload/anything` arrives through the edge
 - **THEN** the response is 404
 
 #### Scenario: The editor script loads
@@ -82,3 +92,4 @@ Django SHALL always accept the Docker service name `web` as a host (the MCP cont
 #### Scenario: Old signed-in link
 - **WHEN** a signed-in browser opens `/accounts/signed-in/`
 - **THEN** it is redirected to `/`
+

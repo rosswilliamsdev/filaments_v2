@@ -31,7 +31,7 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
 - No embeddings, vector search, or automatic linking between notes — Claude's tags and keyword search cover retrieval
 - No in-house transcription or AI processing — Claude does this before calling the tools
 - No Celery, Redis, or S3
-- [TBD] File/image/audio attachments
+- No image or audio attachments, and no OCR: only text documents (Markdown and PDF) can be uploaded, as notes (step 19)
 
 ---
 
@@ -52,6 +52,7 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
   - `merge_tags(from_tag, into_tag)` — move every note from one tag to another, after the user confirms
   - `get_writing_guide()`, `update_writing_guide(text, version)` — the writing guide
   - `list_dictations(limit?, offset?)` — recent dictations beside their notes, for a voice check
+- **Document upload** (step 19): on the web, upload a short Markdown or PDF file (≤5 MB, PDFs ≤10 pages). It becomes a note: the body is its text (front matter removed; PDF text extracted, no AI), the title and tags are filled in from front matter and checked by the user, and at least one tag is required. The original file is kept, read-only, and downloads from the note. Search, tags and the MCP tools treat it like any other note; `get_filament` says which file it came from
 - **Web UI:** see `frontend-planning-doc.md`
 - **Backups:** automated nightly `pg_dump` to a location off the laptop
 
@@ -79,6 +80,7 @@ Dictation happens on the phone and custom connectors are remote MCP servers, so 
 
 ### Future Phases
 - Keeping the user's voice: original dictations and the writing guide (built in step 17)
+- Document upload: Markdown and PDF files as notes (built in step 19)
 - Voice mode capture, once it supports custom connector tools (no backend changes expected)
 - iOS Share Extension
 - Export all filaments to Markdown
@@ -112,8 +114,9 @@ You ──dictate──> Claude app chat (phone)
 See `backend-planning-doc.md` for the full backend design.
 
 **Data model:**
-- `Filament`: id (UUID), title, body (Markdown), tags (M2M → Tag), source (`"claude"`, `"web"`), search_vector (generated column, `english` config), created_at, updated_at, deleted_at (soft-delete tombstone)
+- `Filament`: id (UUID), title, body (Markdown), tags (M2M → Tag), source (`"claude"`, `"web"`, `"upload"`), search_vector (generated column, `english` config), created_at, updated_at, deleted_at (soft-delete tombstone)
 - `Tag`: id, name (unique, lowercase, hyphenated)
+- `Original`: the uploaded file of an `"upload"` filament (one per filament; filename, kind `markdown`/`pdf`, size, bytes in Postgres)
 
 **Dropped from v1:** React Native/Expo app, Whisper transcription, server-side Claude extraction (summary, key ideas, action items), embeddings and pgvector, auto-linking and `FilamentLink`, Celery + Redis, S3, the `/process` endpoint and `pipeline_attempts` recovery, Sign in with Google.
 
@@ -144,4 +147,4 @@ See `backend-planning-doc.md` for the full backend design.
 | 3 | Single laptop = single point of failure. Step 10: nightly age-encrypted backups to a cloud drive via rclone, with a restore drill (`docs/backups.md`). Closes once a restore of a laptop backup passes | Open |
 | 4 | Capture only works while the laptop is on and online | Accepted |
 | 5 | Tag drift (near-duplicate tags) weakens search; mitigated by `list_tags` | Mitigated |
-| 6 | Attachments (images, audio) in or out of scope | Open |
+| 6 | Attachments (images, audio) in or out of scope | Closed (2026-12-12): Markdown and PDF files can be uploaded as notes (step 19); images and audio stay out |

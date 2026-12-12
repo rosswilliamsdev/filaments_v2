@@ -5,7 +5,7 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from schemas import (
     FilamentCreate,
@@ -242,3 +242,28 @@ def test_same_day_range_accepted():
     params = FilamentListParams(date_from="2026-11-20", date_to="2026-11-20")
 
     assert params.date_from == params.date_to == dt.date(2026, 11, 20)
+
+
+def test_uploaded_filament_names_its_original():
+    out = make_out(source="upload", original_filename="lease.pdf")
+
+    assert out.source == "upload"
+    assert out.original_filename == "lease.pdf"
+
+
+def test_original_filename_is_null_without_an_original():
+    assert make_out().original_filename is None
+    assert make_out(original_filename=None).model_dump()["original_filename"] is None
+
+
+def test_unknown_source_rejected():
+    with pytest.raises(ValidationError):
+        make_out(source="email")
+
+
+def test_output_is_flat():
+    # Nested objects other than lists of strings would break the "flat shapes" rule.
+    for name, field in FilamentOut.model_fields.items():
+        assert not isinstance(field.annotation, type) or not issubclass(
+            field.annotation, BaseModel
+        ), name

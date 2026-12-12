@@ -47,7 +47,7 @@ def get_active_filament(filament_id: str) -> Filament:
     except ValueError:
         raise HttpError(404, NOT_FOUND) from None
     try:
-        return Filament.objects.prefetch_related("tags").get(pk=pk)
+        return queries.with_original(Filament.objects.prefetch_related("tags")).get(pk=pk)
     except Filament.DoesNotExist:
         raise HttpError(404, NOT_FOUND) from None
 

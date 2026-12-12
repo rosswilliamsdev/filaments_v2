@@ -176,7 +176,9 @@ class FilamentOut(BaseModel):
     title: str
     body: str
     tags: Annotated[list[str], BeforeValidator(_tag_names), AfterValidator(sorted)]
-    source: Literal["claude", "web"]
+    source: Literal["claude", "web", "upload"]
+    # The uploaded file's name for a filament made by an upload; None otherwise.
+    original_filename: str | None = None
     created_at: dt.datetime
     updated_at: dt.datetime
 

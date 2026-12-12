@@ -24,7 +24,7 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
   - `id` — UUID primary key
   - `title` — text
   - `body` — Markdown text
-  - `source` — `"claude"` or `"web"`
+  - `source` — `"claude"`, `"web"` or `"upload"` (step 19)
   - `search_vector` — tsvector over title (weight A) and body (weight B), `english` text-search config, with a GIN index. A Postgres generated column (Django `GeneratedField`), so it stays current on every write, including bulk updates. Tags are not part of it
   - `created_at`, `updated_at`
   - `deleted_at` — nullable; set on soft delete
@@ -36,6 +36,11 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
   - `filament` — foreign key, deleted with the filament (the purge)
   - `text` — never trimmed or edited, up to 20,000 characters; not part of any search
   - `created_at`
+- **Original** (step 19) — the file an `"upload"` filament was made from, kept exactly as received
+  - `filament` — one-to-one primary key, deleted with the filament (the purge)
+  - `filename` (≤255, cleaned), `kind` (`markdown` or `pdf`), `size`
+  - `data` — the bytes (`bytea`, ≤5 MB), so `pg_dump` backs it up; read only by the download view
+  - `created_at`
 - **WritingGuide** (step 17) — the one guide Claude follows; a single row (`id` 1)
   - `text` — Markdown, up to 4,000 characters, seeded from `filaments/default_guide.py`
   - `updated_at` — the version: a save based on an older one is refused (409)
@@ -43,11 +48,13 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 ### Relationships
 - Filament ↔ Tag: many-to-many (≤8 tags per filament)
 - Filament → Dictation: one-to-many, oldest first
+- Filament → Original: at most one, only for uploads
 
 ### Notes
 - **Soft delete:** the default manager excludes rows with `deleted_at` set. A management command hard-deletes filaments soft-deleted more than 30 days ago; the nightly backup task runs it.
 - **Tag normalization** happens server-side on every write: trim, strip accents from Latin letters, lowercase, each run of non-letters/digits (spaces, punctuation, `_`) → one hyphen, trim hyphens, dedupe, then get-or-create. Empty or over-long tags are rejected rather than fixed; the 8-tag limit counts tags after dedupe. Implemented in `schemas/tags.py`.
 - **Close tags** (step 18): a write that would create a tag close to an existing one (same word apart from hyphens, singular/plural of the end, or a missing, extra or swapped letter in tags of 7+ characters; never a changed letter or one tag inside another) is refused with a 422 on `tags` naming the existing tag. Tags the filament already has are never refused. The matcher is `schemas.tags.is_close`; the check is in `services._tags_for`, so the API and the web editor both apply it. `merge_close_tags` (management command) merged the pairs that existed before.
+- **Uploads** (step 19) come only from the web UI (`/upload`), never the API: `filaments/uploads.py` reads the file (kind by content; Markdown front matter and a leading `# Heading` become title and tag hints; PDF text extracted with pypdf, no OCR) and `services.create_upload` stores the filament, tags and original in one transaction. The body is capped at 200,000 characters so `search_vector` stays under Postgres's 1 MB `tsvector` limit. `FilamentOut.original_filename` names the file (null otherwise); the API never serves the bytes.
 - **No versioning or edit history.** The original dictations are a record of what the user said, not a history of the note.
 
 ## API Design
@@ -57,7 +64,7 @@ REST with Django Ninja, all routes under `/api/`, no version prefix (single clie
 |--------|-------|---------|
 | POST | `/api/filaments` | Create a filament with title, body, tags and optional `dictation` |
 | GET | `/api/filaments` | List newest first; filters: `q` (full-text), `tags` (all must match), `date_from`, `date_to`, `limit`, `offset` |
-| GET | `/api/filaments/{id}` | Get one filament |
+| GET | `/api/filaments/{id}` | Get one filament (with `original_filename` for an upload) |
 | PATCH | `/api/filaments/{id}` | Update title, body, and/or tags; a `dictation` (with a body) is added as the newest |
 | DELETE | `/api/filaments/{id}` | Soft delete |
 | GET | `/api/tags` | All tags with usage counts |
@@ -96,7 +103,7 @@ REST with Django Ninja, all routes under `/api/`, no version prefix (single clie
 ## Performance & Scalability
 - **Load:** one user, low volume.
 - **Caching:** none.
-- **Files and uploads:** none in scope (attachments are an open question in the PRD).
+- **Files and uploads:** Markdown and PDF uploads from the web UI only (step 19): ≤5 MB a file (the edge refuses bodies over 20 MB, so realistic oversized files still get Django's readable message), PDFs ≤10 pages, ≤200,000 characters of text. Files are stored in Postgres, so backups, restores and the purge cover them unchanged; feed, API and MCP reads defer the bytes.
 - **Search:** Postgres full-text search on `search_vector` (title weighted above body, `english` config), filtered by tags and date range, ordered by rank when `q` is present and by `created_at` otherwise. Keyword search (`q`) also matches tag names, so a note tagged `music` is found by "music" even if its text never says it. `q` is parsed with `websearch_to_tsquery('english', …)`: words are ANDed, and `"quoted phrases"`, `-exclusions` and `or` work. Tag names are appended to the stored vector at query time (weight A), so a query can match words split across tags and text; this skips the GIN index, which is fine at personal scale. Date filters are whole days in the home timezone (`FILAMENTS_TIMEZONE`), and API timestamps are returned in that timezone with their offset. Queries must use the same `english` config as the column.
 
 ## Config & Environment

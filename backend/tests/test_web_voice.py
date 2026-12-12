@@ -88,7 +88,10 @@ def test_web_save_adds_no_dictation(web):
 def test_header_links_to_the_guide(web):
     html = web.get("/").text
 
-    assert '<a href="/guide" class="btn btn-ghost min-h-11 text-sm">Writing guide</a>' in html
+    assert (
+        '<a href="/guide" class="btn btn-ghost min-h-11 px-2 text-sm md:px-4">Writing guide</a>'
+        in html
+    )
 
 
 def test_guide_needs_a_session():

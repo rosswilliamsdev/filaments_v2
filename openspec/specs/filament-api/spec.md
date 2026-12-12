@@ -3,7 +3,6 @@
 ## Purpose
 The HTTP routes for creating, getting, updating and soft-deleting single filaments under `/api/filaments`: status codes, single-transaction writes through the service module, readable JSON 404s, and a generic JSON 500 for unexpected errors. The MCP server is the API's only caller, so created filaments have source `claude`.
 ## Requirements
-
 ### Requirement: Create a filament
 `POST /api/filaments` SHALL accept a `FilamentCreate` body, store the filament with source `claude`, and attach its normalized tags, creating any that don't exist. When `dictation` is sent, it SHALL store it as the filament's first dictation. It SHALL respond 201 with the filament as `FilamentOut`. The filament, its tags and its dictation SHALL be written in one transaction.
 
@@ -36,11 +35,19 @@ The HTTP routes for creating, getting, updating and soft-deleting single filamen
 - **THEN** the filament row is not kept
 
 ### Requirement: Get a filament
-`GET /api/filaments/{id}` SHALL respond 200 with the filament as `FilamentOut`.
+`GET /api/filaments/{id}` SHALL respond 200 with the filament as `FilamentOut`, including `original_filename`. List and search results SHALL include `original_filename` for each filament as well. The API SHALL NOT serve the original file's bytes.
 
 #### Scenario: Existing filament
 - **WHEN** Claude gets a filament that exists
 - **THEN** the response is 200 with its title, body, tags, source and timestamps, and no `deleted_at`
+
+#### Scenario: Uploaded filament
+- **WHEN** Claude gets a filament uploaded from `lease.pdf`
+- **THEN** the response has source `upload` and `original_filename` `lease.pdf`
+
+#### Scenario: Search results name the original
+- **WHEN** Claude searches and an uploaded filament is among the results
+- **THEN** that result's `original_filename` is set and the other results' are null
 
 ### Requirement: Update a filament
 `PATCH /api/filaments/{id}` SHALL accept a `FilamentUpdate` body, change only the fields sent, and respond 200 with the updated `FilamentOut`. A tag list SHALL replace the filament's tags, and `tags: []` SHALL remove them all. A `dictation` SHALL be added as the filament's newest dictation, and earlier ones are left as they are. `updated_at` SHALL change whenever an update is applied, including one that only changes tags. The update SHALL run in one transaction.
@@ -108,3 +115,4 @@ Every API response containing a filament SHALL give `created_at` and `updated_at
 #### Scenario: Same instant
 - **WHEN** a returned local timestamp is converted back to UTC
 - **THEN** it equals the stored UTC value
+

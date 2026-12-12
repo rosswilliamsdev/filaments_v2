@@ -2,10 +2,11 @@
   <a href="#{{ skip_to|default:'feed-results' }}" class="skip-link btn btn-secondary sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-4 focus:z-30">{{ skip_label|default:"Skip to filaments" }}</a>
   <a href="{% url 'home' %}" class="font-serif text-xl font-bold text-neutral-900">Filaments</a>
   <div class="flex items-center gap-1">
-    <a href="{% url 'guide' %}" class="btn btn-ghost min-h-11 text-sm"{% if on_guide %} aria-current="page"{% endif %}>Writing guide</a>
+    <a href="{% url 'upload' %}" class="btn btn-ghost min-h-11 px-2 text-sm md:px-4"{% if on_upload %} aria-current="page"{% endif %}>Upload</a>
+    <a href="{% url 'guide' %}" class="btn btn-ghost min-h-11 px-2 text-sm md:px-4"{% if on_guide %} aria-current="page"{% endif %}>Writing guide</a>
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-ghost min-h-11 text-sm">Sign out</button>
+      <button type="submit" class="btn btn-ghost min-h-11 px-2 text-sm md:px-4">Sign out</button>
     </form>
   </div>
 </header>

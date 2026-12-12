@@ -26,9 +26,20 @@
 		reverse_proxy web:8000
 	}
 
+	# The upload page (exact path, step 19). Bodies over 20 MB get a bare 413 here, before
+	# Django. Well above the app's own 5 MB limit, so any realistic oversized file still
+	# reaches Django and gets its readable "Files can be at most 5 MB." beside the field.
+	@upload path /upload
+	handle @upload {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy web:8000
+	}
+
 	# The web UI (every page needs a session; Django redirects to sign-in): the feed at /,
-	# one filament at /filaments/<id> with its /edit and /delete actions, the writing guide
-	# at /guide (exact path), and only its own
+	# one filament at /filaments/<id> with its /edit, /delete and /original (the uploaded
+	# file, always a download) paths, the writing guide at /guide (exact path), and only its own
 	# static files (CSS, fonts, HTMX, the editor script): not /static/admin/ or the API
 	# docs' assets. Each new web UI path is added here deliberately, never a catch-all.
 	@webui path / /filaments/* /guide /static/css/* /static/fonts/* /static/vendor/* /static/js/*

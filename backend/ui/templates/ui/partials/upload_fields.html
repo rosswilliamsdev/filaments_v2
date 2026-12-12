@@ -1,0 +1,22 @@
+{% comment %}
+  The upload form's fields below the file picker (openspec document-upload). Swapped whole
+  when a picked file is read (step=read): the file's message, or the title and tags filled in.
+{% endcomment %}
+<div id="upload-fields">
+  <p id="error-file" class="field-error" role="alert">{{ errors.file|default:"" }}</p>
+  {% if file_hint %}<p id="file-hint" class="mt-1 text-sm text-neutral-600">{{ file_hint }}</p>{% endif %}
+
+  <label for="upload-title" class="mt-5 block text-sm font-medium text-neutral-700">Title</label>
+  <input id="upload-title" name="title" type="text" value="{{ values.title }}" maxlength="200" autocomplete="off" spellcheck="true"
+         aria-describedby="title-hint error-title"{% if errors.title %} aria-invalid="true"{% endif %}
+         class="input mt-1">
+  <p id="title-hint" class="mt-1 text-xs text-neutral-500">Filled in from the file; change it if you like.</p>
+  <p id="error-title" class="field-error" role="alert">{{ errors.title|default:"" }}</p>
+
+  <label for="upload-tags" class="mt-5 block text-sm font-medium text-neutral-700">Tags</label>
+  <input id="upload-tags" name="tags" type="text" value="{{ values.tags }}" autocomplete="off" spellcheck="false"
+         placeholder="housing, lease…" aria-describedby="upload-tags-hint error-tags"{% if errors.tags %} aria-invalid="true"{% endif %}
+         class="input mt-1 font-mono text-base md:text-sm">
+  <p id="upload-tags-hint" class="mt-1 text-xs text-neutral-500">At least one; separate tags with commas; up to 8.</p>
+  <p id="error-tags" class="field-error" role="alert">{{ errors.tags|default:"" }}</p>
+</div>

@@ -90,13 +90,10 @@ def search_results(page: Mapping[str, Any], *, has_query: bool) -> str:
 
 
 def full_filament(filament: Mapping[str, Any]) -> str:
-    return "\n".join(
-        [
-            f"{_summary_line(filament)} {_id(filament)}",
-            "",
-            filament["body"],
-        ]
-    )
+    lines = [f"{_summary_line(filament)} {_id(filament)}"]
+    if filament.get("original_filename"):  # an upload: say which file it came from
+        lines.append(f"Uploaded from {filament['original_filename']}.")
+    return "\n".join([*lines, "", filament["body"]])
 
 
 def guide(data: Mapping[str, Any]) -> str:

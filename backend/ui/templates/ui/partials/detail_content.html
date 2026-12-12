@@ -22,6 +22,7 @@
             {% if was_edited %}<span>Updated <time datetime="{{ filament.updated_at|date:'c' }}">{{ filament.updated_at|date:"M j, Y, g:i A" }}</time></span>{% endif %}
           </div>
           {% include "ui/partials/detail_tags.html" %}
+          {% include "ui/partials/detail_original.html" %}
           <div class="mt-4 flex gap-2">
             <button type="button" hx-get="{{ edit_url }}" hx-target="#detail-pane" hx-sync="#feed-search-form:queue all" class="btn btn-secondary">Edit</button>
             {% include "ui/partials/detail_delete.html" %}

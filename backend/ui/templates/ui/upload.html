@@ -1,0 +1,31 @@
+{% extends "ui/base.html" %}
+{% comment %}
+  /upload: one Markdown or PDF file becomes a filament (openspec document-upload).
+  A plain multipart form that works without JavaScript. With HTMX, picking a file posts it
+  with step=read and #upload-fields comes back with the title and tags filled in (nothing
+  saved). Submitting sends the file again; success is a 303 to the new filament.
+{% endcomment %}
+{% block title %}Upload · Filaments{% endblock %}
+{% block body_class %}min-h-dvh{% endblock %}
+{% block header %}{% include "ui/partials/header.html" with skip_to="upload" skip_label="Skip to the upload form" on_upload=True %}{% endblock %}
+{% block main %}
+<main id="upload" tabindex="-1" class="mx-auto max-w-[720px] p-6 md:p-8">
+  <h1 class="font-serif text-3xl font-semibold text-neutral-800">Upload a document</h1>
+  <p class="mt-2 text-sm text-neutral-600">A Markdown or PDF file (up to 5 MB; PDFs up to 10 pages) becomes a note you can search. The file itself is kept and can be downloaded from the note.</p>
+  <form id="upload-form" method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="mt-6">
+    {% csrf_token %}
+    <label for="upload-file" class="block text-sm font-medium text-neutral-700">File</label>
+    <input id="upload-file" name="file" type="file" required
+           accept=".md,.markdown,.txt,.pdf,text/markdown,text/plain,application/pdf"
+           aria-describedby="error-file"
+           hx-post="{% url 'upload' %}" hx-trigger="change" hx-encoding="multipart/form-data"
+           hx-vals='{"step": "read"}' hx-target="#upload-fields" hx-swap="outerHTML"
+           class="input mt-1 text-base">
+    {% include "ui/partials/upload_fields.html" %}
+    <div class="mt-6 flex gap-2">
+      <button type="submit" class="btn btn-primary">Upload</button>
+      <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

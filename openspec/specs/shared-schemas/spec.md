@@ -3,7 +3,6 @@
 ## Purpose
 The request and response shapes shared by the Ninja API and the MCP server, defined once in the Django-free `schemas` package: tag normalization and the 8-tag limit, create/update/read shapes with PATCH semantics, and list/search parameters. Validation messages are short and plain enough to be read aloud.
 ## Requirements
-
 ### Requirement: Schemas package has no Django dependency
 The `schemas` package SHALL be importable without Django installed or configured, so the MCP server can depend on it alone. Every request and response shape used by both the API and the MCP server SHALL be defined once in this package.
 
@@ -123,11 +122,19 @@ The schema SHALL report which fields were sent.
 - **THEN** the request is rejected with "Send at least one of title, body or tags"
 
 ### Requirement: Read shapes
-`FilamentOut` SHALL contain `id`, `title`, `body`, `tags` (a list of tag names), `source`, `created_at` and `updated_at`, and SHALL NOT contain `deleted_at`. `TagWithCount` SHALL contain `name` and `count`. `FilamentList` SHALL contain `items`, `total`, `limit` and `offset`. All shapes SHALL be flat (no nested objects other than lists of `FilamentOut` or of tag names).
+`FilamentOut` SHALL contain `id`, `title`, `body`, `tags` (a list of tag names), `source` (`claude`, `web` or `upload`), `original_filename` (the uploaded file's name, or null when the filament has no original), `created_at` and `updated_at`, and SHALL NOT contain `deleted_at`. `TagWithCount` SHALL contain `name` and `count`. `FilamentList` SHALL contain `items`, `total`, `limit` and `offset`. All shapes SHALL be flat (no nested objects other than lists of `FilamentOut` or of tag names).
 
 #### Scenario: Output omits deletion state
 - **WHEN** a filament is serialized as `FilamentOut`
 - **THEN** the result has no `deleted_at` field and tags are plain strings
+
+#### Scenario: Uploaded filament
+- **WHEN** a filament uploaded from `lease.pdf` is serialized as `FilamentOut`
+- **THEN** `source` is `upload` and `original_filename` is `lease.pdf`
+
+#### Scenario: Filament without an original
+- **WHEN** a filament Claude saved is serialized as `FilamentOut`
+- **THEN** `original_filename` is null
 
 ### Requirement: List and search parameters
 `FilamentListParams` SHALL accept `q` (optional text; blank is treated as absent), `tags` (optional, normalized and deduplicated like write tags, no count limit), `date_from` and `date_to` (optional calendar dates, both inclusive), `limit` (1–100, default 20) and `offset` (0 or more, default 0). `date_from` later than `date_to` SHALL be rejected.
@@ -158,3 +165,4 @@ The shared package SHALL define the guide's read shape (text, version), its upda
 #### Scenario: Dictation list limit
 - **WHEN** a request asks for `limit` 21
 - **THEN** validation fails on `limit`
+

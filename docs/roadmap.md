@@ -208,6 +208,14 @@ Settled 2026-12-02. Today's tags already had `dream` and `dreams`.
 - **`merge_tags`** tool and `POST /api/tags/merge`, for synonyms that slip through (Claude reads the merge back first)
 - **`merge_close_tags`** command: one-time cleanup of existing pairs (dry run first)
 
+### 19. Upload documents as notes (`upload-documents`)
+Settled in an explore session on 2026-12-12 (closes PRD open question #6). Mostly Markdown files, sometimes a short PDF; the point is to find them by tag and keyword like any note.
+- **An upload is a filament** (`source` `upload`): the body is the document's text, so search, tags, the feed, the editor and all ten MCP tools work unchanged. The body stays editable
+- **`/upload`** (linked from the header): one `.md`/`.pdf` file, title and tags. Picking a file fills in the title (front matter `title:`, a leading `# Heading`, or the filename) and tags (front matter `tags:`, near-duplicates swapped for the existing tag). **At least one tag is required.** Overturns step 15's "no web create" for uploads only
+- **Original file kept** (`Original`, bytes in Postgres, so backups cover it): "Original file" in the pane, always a download (`/filaments/<id>/original`); `get_filament` says "Uploaded from <file>."
+- **Limits:** 5 MB a file (the edge refuses bodies over 20 MB), PDFs ≤10 pages, ≤200,000 characters of text. Refused: other file types (checked by content), non-UTF-8 text, PDFs that need a password, PDFs with no text (scanned; no OCR)
+- **PDF text** with pypdf: lines joined into paragraphs (blank lines, sentence ends, short lines, form fields, rejoined hyphenation), Markdown syntax at line starts escaped
+
 ---
 
 ## Future (not scheduled)
@@ -217,7 +225,6 @@ Settled 2026-12-02. Today's tags already had `dream` and `dreams`.
 - iOS Share Extension
 - Export all filaments to Markdown
 - Move from the laptop to Railway or a VPS
-- Attachments (PRD open question #6)
 
 ---
 
@@ -244,3 +251,7 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [ ] **Step 18, connector:** reconnect, so Claude sees ten tools
 - [ ] **Step 18, capture:** dictate a note that would naturally get the plural of an existing tag. It's saved with the existing tag and you're not asked. Then say "merge X into Y": Claude reads it back, and merges after your yes
 - [ ] **Step 16, keyboard and screen reader:** Tab from the top reaches "Skip to filaments"; Enter on a card puts focus on the title; Close returns to the card; Edit → title field, Done → title; Delete puts focus on Cancel, Esc returns to Delete. A VoiceOver (phone) or NVDA (PC) pass over open, edit, "Saved" being announced, and delete
+- [ ] **Step 19, deploy:** `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/upload` → 302 to login, `/upload/x` → 404, a 25 MB POST to `/upload` → 413, `/filaments/<uuid>/original` → 302 to login; `/api/`, `/admin/`, `/o/introspect/` → 404 (passed locally on 2026-12-12 against the remote profile)
+- [ ] **Step 19, desktop:** upload a Markdown file with front matter (title and tags filled in; the note opens; searching a word from it finds it; "Original file" downloads the same file). Then two or three real PDFs: check the paragraphs read well (the joining rules were written without real files; edit the body if not)
+- [ ] **Step 19, phone:** Upload from the header; the file picker offers `.md` files (if they're greyed out, drop `accept` from the file field in `ui/templates/ui/upload.html`); the upload works over the tunnel and opens the note
+- [ ] **Step 19, Claude:** ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"

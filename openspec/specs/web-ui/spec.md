@@ -2,9 +2,7 @@
 
 ## Purpose
 The private web UI where the user browses, searches and edits filaments: the login-protected pages, the shell layout they share, and the design tokens and static assets every page draws on.
-
 ## Requirements
-
 ### Requirement: Web UI pages need a session
 Every web UI page SHALL require a signed-in Django session. A signed-out visitor SHALL be redirected to `/accounts/login/` with the page they asked for as `next`, and returned to it after signing in. A signed-out HTMX `GET` SHALL instead get a response that makes the browser load the login page as a whole page (`HX-Redirect`), never the login form swapped into part of the page. A signed-out HTMX request with any other method (a save or a delete) SHALL get status 401 and change nothing, so the page and any unsaved text stay as they are. The web UI SHALL NOT accept the API's service token or an OAuth access token in place of a session.
 
@@ -30,7 +28,7 @@ Every web UI page SHALL require a signed-in Django session. A signed-out visitor
 
 ### Requirement: The shell layout
 The web UI's home page (`/`) SHALL show:
-- a header with the app title, a "Writing guide" link to `/guide` and a sign-out control;
+- a header with the app title, an "Upload" link to `/upload`, a "Writing guide" link to `/guide` and a sign-out control;
 - a feed pane with a search box above the feed;
 - a detail pane.
 
@@ -39,7 +37,7 @@ With no filament open, the detail pane SHALL show a placeholder asking the user 
 #### Scenario: Signed-in user opens the site
 - **WHEN** a signed-in user opens `/`
 - **THEN** the page shows:
-  - the header with "Filaments", a "Writing guide" link and a sign-out button;
+  - the header with "Filaments", an "Upload" link, a "Writing guide" link and a sign-out button;
   - the feed pane with the search box;
   - the detail pane placeholder.
 
@@ -202,7 +200,7 @@ Search input the shared list schema rejects (such as a tag over 50 characters or
 - **THEN** the feed shows a message instead of results, and nothing fails
 
 ### Requirement: Open a filament in the detail pane
-Each feed card SHALL be one link that opens its filament in the detail pane, without reloading the page or changing the feed's search, filters or scroll position. The detail pane SHALL show the title, the body rendered from Markdown, the tags, and the created date in the home timezone. It SHALL also show the updated date when the filament has been changed since it was created. Tags in the detail pane SHALL add a tag filter to the feed like tags on cards, keeping the filament open.
+Each feed card SHALL be one link that opens its filament in the detail pane, without reloading the page or changing the feed's search, filters or scroll position. The detail pane SHALL show the title, the body rendered from Markdown, the tags, and the created date in the home timezone. It SHALL also show the updated date when the filament has been changed since it was created. When the filament was uploaded, the pane SHALL show an "Original file" link naming the file and its size, which downloads it from `/filaments/<id>/original`. Tags in the detail pane SHALL add a tag filter to the feed like tags on cards, keeping the filament open.
 
 #### Scenario: Open a card
 - **WHEN** the web UI user clicks the card "Shelf brackets" in the feed
@@ -215,6 +213,14 @@ Each feed card SHALL be one link that opens its filament in the detail pane, wit
 #### Scenario: Never edited
 - **WHEN** a filament has not been changed since it was saved
 - **THEN** the detail pane shows only the created date
+
+#### Scenario: Uploaded filament links its original
+- **WHEN** the web UI user opens a filament uploaded from `lease.pdf` (120 KB)
+- **THEN** the pane shows an "Original file" link reading "lease.pdf (120 KB)" that downloads the file
+
+#### Scenario: No original, no link
+- **WHEN** the web UI user opens a filament Claude saved
+- **THEN** the pane shows no "Original file" link
 
 #### Scenario: Tag in the detail pane
 - **WHEN** the web UI user clicks the `printing` tag in the open filament
@@ -479,3 +485,4 @@ Below 768px every button, text field and link control SHALL have a touch target 
 #### Scenario: Tag at phone width
 - **WHEN** a short tag such as `art` is shown on a card at 375px wide, next to `music`
 - **THEN** a tap up to 11px above or below `art` follows `art`, and a tap on `music` never does
+

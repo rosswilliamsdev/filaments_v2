@@ -79,12 +79,14 @@ _Settled: the Tailwind wrapper is `django-tailwind-cli` (roadmap step 12, 2026-1
 
 _Settled for step 15 (2026-11-30):_
 - _Tags are editable, as one comma-separated text field normalized by the shared rules._
-- _The web UI doesn't create filaments; capture stays with Claude._
+- _The web UI doesn't create filaments; capture stays with Claude._ **Narrowed in step 19 (2026-12-12):** uploading a Markdown or PDF file at `/upload` creates a filament; writing a new note by hand on the web stays out.
 - _Delete asks for confirmation ("Delete this filament?"); there is no trash view, and recovery within the 30 days is a manual admin task._
 - _A failed save is tried 5 times in all (gaps of 2, 4, 8 and 16 seconds), then shows "Not saved" with a Retry button; the edits stay on screen, and leaving asks first._
 - _An edit made elsewhere (by Claude) while the editor is open is detected by version and never overwritten._
 
 _Settled for step 16 (2026-11-30): the single-column breakpoint is 768px (Tailwind `md`)._
+
+_Settled for step 19 (2026-12-12): **Upload** (`/upload`, linked from the header) is a plain multipart form, working without JavaScript: file, title, tags (at least one, comma-separated). Picking a file posts it once with HTMX (`step=read`) to fill in the title and tags from Markdown front matter or a leading heading (nothing saved; fields already typed in are kept); submitting sends the file again and opens the new note. Refusals come back beside their field (422) with the title and tags kept and "Choose the file again." The detail pane shows "Original file: name (size)", always a download (`/filaments/<id>/original`)._
 
 No deferred decisions remain open.
 

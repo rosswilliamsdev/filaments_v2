@@ -174,3 +174,17 @@ def test_validation_message_from_api_422_body():
         "limit: Input should be less than or equal to 100; "
         "Send at least one of title, body or tags"
     )
+
+
+def test_full_filament_names_an_uploaded_file():
+    text = formatting.full_filament({**NOTE, "original_filename": "lease.pdf"})
+
+    lines = text.splitlines()
+    assert lines[1] == "Uploaded from lease.pdf."
+    assert lines[2] == ""
+    assert text.endswith(NOTE["body"])
+
+
+def test_full_filament_without_an_upload_has_no_file_line():
+    assert "Uploaded from" not in formatting.full_filament({**NOTE, "original_filename": None})
+    assert "Uploaded from" not in formatting.full_filament(NOTE)
