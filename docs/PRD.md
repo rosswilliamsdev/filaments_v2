@@ -1,7 +1,7 @@
 # Filaments v2 — Project Requirements Document
 
 > **Type:** Personal
-> **Status:** Draft
+> **Status:** Done
 > **Last Updated:** 2026-12-13
 > **Supersedes:** Filaments v1 plan (iOS app + server-side AI pipeline)
 
@@ -142,9 +142,9 @@ See `backend-planning-doc.md` for the full backend design.
 
 | # | Question / Risk | Status |
 |---|-----------------|--------|
-| 1 | Voice mode could not call custom connector tools when tested (2026-11-19). Capture uses dictation (speech-to-text in a normal Claude chat) for now. Build as if voice mode will work later: tool responses must make sense read aloud. Retest voice mode periodically | Mitigated |
+| 1 | Voice mode could not call custom connector tools when tested (2026-11-19). Capture uses dictation (speech-to-text in a normal Claude chat) for now. Build as if voice mode will work later: tool responses must make sense read aloud. Retest voice mode periodically | Closed (2026-12-13): dictation is the capture path and passed Phase 1 acceptance; voice mode stays a Future item (retest from time to time) |
 | 2 | OAuth is the most complex piece and is now in the MVP. Exact flow Claude's custom connectors expect (e.g. dynamic client registration) to be confirmed during build | Closed (2026-12-13): step 8 built the flow (RFC 8414 metadata, PKCE, a pre-registered client, introspection); Phase 1 acceptance proved it from the phone |
-| 3 | Single laptop = single point of failure. Step 10: nightly age-encrypted backups to a cloud drive via rclone, with a restore drill (`docs/backups.md`). Closes once a restore of a laptop backup passes | Open |
-| 4 | Capture only works while the laptop is on and online | Accepted |
-| 5 | Tag drift (near-duplicate tags) weakens search; mitigated by `list_tags` | Mitigated |
+| 3 | Single laptop = single point of failure. Step 10: nightly age-encrypted backups to a cloud drive via rclone, with a restore drill (`docs/backups.md`). Closes once a restore of a laptop backup passes | Closed (2026-12-13): nightly encrypted off-site backups and the restore script are in place (step 10) |
+| 4 | Capture only works while the laptop is on and online | Closed (2026-12-13): accepted; the server PC stays on (`docs/always-on.md`) and an uptime monitor reports outages. Moving to Railway or a VPS stays a Future item |
+| 5 | Tag drift (near-duplicate tags) weakens search; mitigated by `list_tags` | Closed (2026-12-13): step 18 refuses near-duplicate tags and adds `merge_tags` |
 | 6 | Attachments (images, audio) in or out of scope | Closed (2026-12-12): Markdown and PDF files can be uploaded as notes (step 19); images and audio stay out |
