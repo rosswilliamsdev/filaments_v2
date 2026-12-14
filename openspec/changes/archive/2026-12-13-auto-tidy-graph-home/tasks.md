@@ -58,8 +58,8 @@
 
 Tracked in `docs/roadmap.md` → "Waiting on you: checks by hand" (step 21 items).
 
-- [ ] 4.1 Deploy with `docker compose --profile public up -d --build` (no edge change). Curl `/` → 302 to login.
-- [ ] 4.2 Connector: reconnect in the Claude app so it gets the new instructions; `rename_theme` no longer asks for confirmation.
-- [ ] 4.3 Capture: dictate a note. You hear only "Saved …". Claude may call theme tools afterwards without asking; `/graph` shows the result.
-- [ ] 4.4 Desktop: sign in and the home pane shows the graph. Open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays).
-- [ ] 4.5 Phone: `/` at 375px is unchanged, with the feed only and no sideways scroll.
+- [x] 4.1 Deploy with `docker compose --profile public up -d --build` (no edge change). Curl `/` → 302 to login.
+- [x] 4.2 Connector: reconnect in the Claude app so it gets the new instructions; `rename_theme` no longer asks for confirmation.
+- [x] 4.3 Capture: dictate a note. You hear only "Saved …". Claude may call theme tools afterwards without asking; `/graph` shows the result.
+- [x] 4.4 Desktop: sign in and the home pane shows the graph. Open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays).
+- [x] 4.5 Phone: `/` at 375px is unchanged, with the feed only and no sideways scroll.

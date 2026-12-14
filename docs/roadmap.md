@@ -269,15 +269,15 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [x] **Step 19, deploy** (done 2026-12-12, curl checks passed): `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/upload` → 302 to login, `/upload/x` → 404, a 25 MB POST to `/upload` → 413, `/filaments/<uuid>/original` → 302 to login; `/api/`, `/admin/`, `/o/introspect/` → 404
 - [x] **Step 19, desktop** (done 2026-12-13): upload a Markdown file with front matter (title and tags filled in; the note opens; searching a word from it finds it; "Original file" downloads the same file). Then two or three real PDFs: check the paragraphs read well (the joining rules were written without real files; edit the body if not)
 - [x] **Step 19, phone** (done 2026-12-13): Upload from the header; the file picker offers `.md` files (if they're greyed out, drop `accept` from the file field in `ui/templates/ui/upload.html`); the upload works over the tunnel and opens the note
-- [ ] **Step 20, deploy:** `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/graph` → 302 to login, `/graph/x` → 404, `/api/themes/assign`, `/api/`, `/admin/`, `/o/introspect/` → 404
-- [ ] **Step 20, connector:** reconnect in the Claude app so Claude sees twelve tools and the theme instructions
-- [ ] **Step 20, first tidy:** ask Claude to "tidy my themes": it proposes themes and loose tags for the existing tags and sets them only after your yes. `/graph` then shows coloured, named clusters
-- [ ] **Step 20, capture:** dictate a note that needs a new tag. You hear only "Saved …"; the tag shows in a theme on `/graph`
-- [ ] **Step 20, desktop:** hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout)
-- [ ] **Step 20, phone and screen reader:** `/graph` at 375px shows only the theme list (no sideways scroll, tags and forms easy to tap); VoiceOver or NVDA reads the theme list and the node names
-- [ ] **Step 21, deploy:** `docker compose --profile public up -d --build` (no edge change); curl `/` → 302 to login
-- [ ] **Step 21, connector:** reconnect in the Claude app so Claude gets the new instructions; `rename_theme` no longer asks for confirmation
-- [ ] **Step 21, capture:** dictate a note. You hear only "Saved …"; Claude may call theme tools afterwards without asking, and `/graph` shows the result
-- [ ] **Step 21, desktop:** sign in and the home pane shows the graph; open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays)
-- [ ] **Step 21, phone:** `/` at 375px is unchanged: the feed only, no sideways scroll
+- [x] **Step 20, deploy** (done 2026-12-13): `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/graph` → 302 to login, `/graph/x` → 404, `/api/themes/assign`, `/api/`, `/admin/`, `/o/introspect/` → 404
+- [x] **Step 20, connector** (done 2026-12-13): reconnect in the Claude app so Claude sees twelve tools and the theme instructions
+- [x] **Step 20, first tidy** (done 2026-12-13): ask Claude to "tidy my themes": it proposes themes and loose tags for the existing tags and sets them only after your yes. `/graph` then shows coloured, named clusters
+- [x] **Step 20, capture** (done 2026-12-13): dictate a note that needs a new tag. You hear only "Saved …"; the tag shows in a theme on `/graph`
+- [x] **Step 20, desktop** (done 2026-12-13): hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout)
+- [x] **Step 20, phone and screen reader** (done 2026-12-13): `/graph` at 375px shows only the theme list (no sideways scroll, tags and forms easy to tap); VoiceOver or NVDA reads the theme list and the node names
+- [x] **Step 21, deploy** (done 2026-12-13): `docker compose --profile public up -d --build` (no edge change); curl `/` → 302 to login
+- [x] **Step 21, connector** (done 2026-12-13): reconnect in the Claude app so Claude gets the new instructions; `rename_theme` no longer asks for confirmation
+- [x] **Step 21, capture** (done 2026-12-13): dictate a note. You hear only "Saved …"; Claude may call theme tools afterwards without asking, and `/graph` shows the result
+- [x] **Step 21, desktop** (done 2026-12-13): sign in and the home pane shows the graph; open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays)
+- [x] **Step 21, phone** (done 2026-12-13): `/` at 375px is unchanged: the feed only, no sideways scroll
 - [x] **Step 19, Claude** (done 2026-12-13): ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"
