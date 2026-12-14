@@ -20,5 +20,5 @@
 ## 4. Tests and checks
 
 - [x] 4.1 pytest: `graph.js` is loaded without `defer` on `/graph` and `/`; the rendered graph markup has no `data-graph-ready` and nothing in it is hidden without the JS-set `data-graph-motion` (no-JS shows all); the built CSS gate is keyed on `data-graph-motion`
-- [ ] 4.2 Check in a browser: `/graph` load, pane close and delete replay, a theme edit doesn't replay, skip by click and key, highlighting during the animation, reduced motion, end state matches the static graph, no flash
+- [x] 4.2 Check in a browser: `/graph` load, pane close and delete replay, a theme edit doesn't replay, skip by click and key, highlighting during the animation, reduced motion, end state matches the static graph, no flash
 - [x] 4.3 `uv run ruff check . && uv run ruff format .` and the full `pytest`
