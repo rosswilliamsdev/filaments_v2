@@ -14,5 +14,5 @@
 ## 3. Tests and checks
 
 - [x] 3.1 pytest: the rendered graph carries no `transform` on node groups (no-JS is still); `graph.js` guards the drift's start and every frame with `if (reducedMotion.matches` (a source check; the behaviour is 3.2)
-- [ ] 3.2 Check in a browser: drift after the entrance and after a skip, edges stay attached, labels follow, theme rename keeps drifting, reduced motion still, hover and click still work
+- [x] 3.2 Check in a browser: drift after the entrance and after a skip, edges stay attached, labels follow, theme rename keeps drifting, reduced motion still, hover and click still work
 - [x] 3.3 `uv run ruff check . && uv run ruff format .` and the full `pytest`
