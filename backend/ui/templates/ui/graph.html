@@ -2,17 +2,15 @@
 {% comment %}
   /graph: tags as a graph, coloured and labelled by theme (openspec tag-graph, step 20).
   The drawing is server-laid-out SVG on the one dark surface; below 768px only the theme
-  list is shown. js/graph.js highlights a tag's neighbours on hover and focus.
+  list is shown. js/graph.js (loaded by base.html) highlights a tag's neighbours on hover and focus.
 {% endcomment %}
-{% load static %}
 {% block title %}Graph · Filaments{% endblock %}
 {% block body_class %}min-h-dvh{% endblock %}
 {% block header %}{% include "ui/partials/header.html" with skip_to="graph" skip_label="Skip to the graph" on_graph=True %}{% endblock %}
 {% block main %}
 <main id="graph" tabindex="-1" class="mx-auto max-w-[1400px] p-4 md:p-8">
   <h1 class="font-serif text-3xl font-semibold text-neutral-800">Graph</h1>
-  <p class="mt-2 text-sm text-neutral-600">Your tags, joined when they share a note and grouped into themes. Claude puts new tags in a theme; you can rename a theme or move a tag here.</p>
+  <p class="mt-2 text-sm text-neutral-600">Your tags, joined when they share a note and grouped into themes. Claude keeps the themes tidy as notes are saved; you can rename a theme or move a tag here.</p>
   {% include "ui/partials/graph_section.html" %}
 </main>
-<script src="{% static 'js/graph.js' %}" defer></script>
 {% endblock %}

@@ -46,6 +46,7 @@ Design tokens are defined in the Tailwind config so the whole UI draws from one 
 8. Below the body, a closed **"What I said"** section lists the user's original dictations for the filament, oldest first with their dates: plain text, read-only, even while editing (step 17).
 9. The header links to the **writing guide** at `/guide`: the guide rendered from Markdown, with Edit → one text field, Save and Cancel. A plain form, no auto-save (it's edited rarely and on purpose). A save based on an older version (Claude changed it meanwhile) keeps the text on screen with "The guide was changed elsewhere. Copy your text, then reload." (step 17).
 10. The header's first link is **Graph** (`/graph`, step 20): tags drawn on a dark canvas as nodes sized by use, joined when they share a note, coloured and labelled by theme; loose tags faded. Laid out on the server (networkx), so it needs no JavaScript; `graph.js` fades everything but a tag's neighbours on hover and focus. Clicking a tag opens the feed filtered by it. Beside it, the theme list (the text alternative) renames themes and moves tags with small forms. Below 768px only the list is shown.
+11. With no filament open (first load, after sign-in, after closing or deleting one), the detail pane shows the same **tag graph** instead of a placeholder, with a "Themes" link to `/graph` (step 21). Theme edits stay on `/graph`. Phones are unchanged: below 768px the feed fills the screen.
 
 ### Edge States
 - **Empty feed:** a short prompt to dictate a first filament to Claude.
@@ -90,6 +91,8 @@ _Settled for step 16 (2026-11-30): the single-column breakpoint is 768px (Tailwi
 _Settled for step 19 (2026-12-12): **Upload** (`/upload`, linked from the header) is a plain multipart form, working without JavaScript: file, title, tags (at least one, comma-separated). Picking a file posts it once with HTMX (`step=read`) to fill in the title and tags from Markdown front matter or a leading heading (nothing saved; fields already typed in are kept); submitting sends the file again and opens the new note. Refusals come back beside their field (422) with the title and tags kept and "Choose the file again." The detail pane shows "Original file: name (size)", always a download (`/filaments/<id>/original`)._
 
 _Settled for step 20 (`tag-themes-graph`, 2026-12-13): `/graph` draws tags on a **dark canvas**, the one exception to the light-only design system (header and theme list stay light). **Loose** tags (e.g. `journal`) are drawn faded but still connected. On **phones** (below 768px) the page shows only the theme list, not the drawing. The layout is computed on the server with **networkx** (seeded `spring_layout`, which needs numpy)._
+
+_Settled for step 21 (`auto-tidy-graph-home`, 2026-12-13): the empty detail pane shows the tag graph (same drawing and links as `/graph`, no theme list, desktop only); clicking a node is a plain link to the filtered feed._
 
 No deferred decisions remain open.
 

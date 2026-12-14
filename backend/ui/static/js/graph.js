@@ -1,7 +1,8 @@
-// /graph (step 20): while a tag is hovered or keyboard-focused, keep it, its edges and the
-// tags it shares notes with at full strength and fade the rest. No framework; listeners
-// sit on the document, so the graph can be swapped by HTMX without rebinding. The page
-// works fully without this script.
+// The tag graph, on /graph (step 20) and in the home page's empty pane (step 21): while a
+// tag is hovered or keyboard-focused, keep it, its edges and the tags it shares notes
+// with at full strength and fade the rest. No framework; listeners sit on the document,
+// so the graph can be swapped in by HTMX without rebinding. The page works fully without
+// this script.
 (() => {
   const nodeOf = (target) => target instanceof Element && target.closest(".graph-node");
 

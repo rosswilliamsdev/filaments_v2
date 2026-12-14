@@ -166,7 +166,7 @@ def test_close_link_returns_to_the_feed(web):
         'hx-target="#detail-pane"' in html
     )
     assert "Back to feed" in html and "Close" in html
-    assert "Select a filament to read it" in response.text
+    assert 'id="home-graph"' in response.text  # the tag graph (step 21)
     assert response["HX-Push-Url"] == "/?q=shelf&tag=printing"
 
 
@@ -298,7 +298,8 @@ def test_phone_overlay_and_placeholder(web):
     empty = web.get("/").text
     open_ = web.get(path(shelf)).text
 
-    assert "hidden h-full max-w-[720px] items-center justify-center p-8 md:flex" in empty
+    # The empty pane (the tag graph since step 21) is hidden below md.
+    assert '<div id="home-graph" class="hidden min-h-full flex-col justify-center' in empty
     assert "fixed inset-x-0 top-14 bottom-0 z-20" in open_ and "Back to feed" in open_
 
 

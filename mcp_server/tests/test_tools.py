@@ -61,10 +61,10 @@ async def test_twelve_tools_with_annotations(mcp_client):
     assert tools["delete_filament"].annotations.destructive_hint is True
     assert tools["update_writing_guide"].annotations.destructive_hint is True
     assert tools["merge_tags"].annotations.destructive_hint is True
-    # Claude themes new tags without asking: never destructive. Renaming asks first.
-    assert tools["set_tag_theme"].annotations.destructive_hint is False
-    assert tools["set_tag_theme"].annotations.idempotent_hint is True
-    assert tools["rename_theme"].annotations.destructive_hint is True
+    # Claude tidies themes after every save without asking (step 21): never destructive.
+    for name in ("set_tag_theme", "rename_theme"):
+        assert tools[name].annotations.destructive_hint is False
+        assert tools[name].annotations.idempotent_hint is True
     assert "maxItems" not in str(tools["create_filament"].input_schema)
 
 

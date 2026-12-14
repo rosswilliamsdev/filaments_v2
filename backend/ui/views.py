@@ -284,6 +284,13 @@ class FeedView(HtmxLoginRequiredMixin, View):
             ),
             "send_title": True,
         }
+        if not filament and not missing:
+            # The empty pane shows the tag graph (step 21). Every empty-pane response
+            # (full page, close, phone tag tap, delete) comes through here. Imported here
+            # because ui.graph imports this module.
+            from ui.graph import drawing_context
+
+            detail["home_graph"] = drawing_context()
         if filament:
             detail["read_url"] = filament_path(filament.pk)
             detail["edit_url"] = f"{filament_path(filament.pk)}/edit"

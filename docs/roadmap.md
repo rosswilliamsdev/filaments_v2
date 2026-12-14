@@ -38,6 +38,7 @@ Scope and design decisions live in [`docs/PRD.md`](docs/PRD.md), [`docs/backend-
 | 18 | No near-duplicate tags: refuse close tags, merge tags | Future | 17 |
 | 19 | Upload documents as notes | Future | 15, 18 |
 | 20 | Tag themes + the tag graph | Future | 18, 16 |
+| 21 | Auto-tidy themes + the graph on the home page | Future | 20 |
 
 Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alongside steps 4–7.
 
@@ -225,6 +226,11 @@ Settled in an explore session on 2026-12-13: something like Obsidian's graph, wi
 - **`/graph`** (header link): tags on a dark canvas, sized by use, joined when they share a note (weighted so `journal` doesn't dominate), coloured and labelled by theme, loose tags faded; laid out on the server with networkx (+ numpy), seeded so it doesn't jump; nodes link to the feed; `graph.js` highlights neighbours. A theme list beside it renames themes and moves tags. Phones get the list only
 - `merge_tags` keeps themes; `/graph`, `/graph/themes`, `/graph/tags` added to the edge allowlist
 
+### 21. Auto-tidy themes and the graph on the home page (`auto-tidy-graph-home`)
+Decided by the user on 2026-12-13 (option B), replacing step 20's confirm-first tidy.
+- **Tidy after every save:** after each `create_filament`/`update_filament`, Claude themes new tags and may move themed or loose tags, start themes and rename themes, without asking and without mentioning themes. "Tidy my themes" still works: Claude does it, then says what changed. `rename_theme` is non-destructive (no confirmation prompt). `merge_tags` still needs a yes. Web edits aren't tidied (no server-side LLM); Claude catches up on its next save
+- **Home graph:** with no filament open, the detail pane shows the tag graph (same drawing as `/graph`, "Themes" link to it) instead of "Select a filament to read it." Desktop only; no new path, no edge change
+
 ---
 
 ## Future (not scheduled)
@@ -269,4 +275,9 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [ ] **Step 20, capture:** dictate a note that needs a new tag. You hear only "Saved …"; the tag shows in a theme on `/graph`
 - [ ] **Step 20, desktop:** hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout)
 - [ ] **Step 20, phone and screen reader:** `/graph` at 375px shows only the theme list (no sideways scroll, tags and forms easy to tap); VoiceOver or NVDA reads the theme list and the node names
+- [ ] **Step 21, deploy:** `docker compose --profile public up -d --build` (no edge change); curl `/` → 302 to login
+- [ ] **Step 21, connector:** reconnect in the Claude app so Claude gets the new instructions; `rename_theme` no longer asks for confirmation
+- [ ] **Step 21, capture:** dictate a note. You hear only "Saved …"; Claude may call theme tools afterwards without asking, and `/graph` shows the result
+- [ ] **Step 21, desktop:** sign in and the home pane shows the graph; open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays)
+- [ ] **Step 21, phone:** `/` at 375px is unchanged: the feed only, no sideways scroll
 - [x] **Step 19, Claude** (done 2026-12-13): ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"

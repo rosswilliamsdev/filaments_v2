@@ -74,7 +74,7 @@ def test_pane_request_to_another_feed_closes_and_returns_the_feed(web):
     response = web.get("/?tag=printing", headers=pane_headers(path(shelf)))
 
     html = response.text
-    assert "Select a filament to read it." in html  # the pane closes
+    assert 'id="home-graph"' in html  # the pane closes to the tag graph
     results = re.search(r'<div id="feed-results" hx-swap-oob="innerHTML">(.*?)</ol>', html, re.S)
     assert results and "Shelf brackets" in results.group(1) and "Other" not in results.group(1)
     assert '<div id="feed-tag-inputs" hx-swap-oob="true">' in html

@@ -111,9 +111,10 @@ def test_list_order(web, themed):
     assert '<a href="/?tag=todo" class="tag tag-hit">todo</a>' in html
 
 
-def test_graph_script_only_on_graph(web, themed):
+def test_graph_script_on_graph_and_home(web, themed):
+    # Step 21: the home page's empty pane draws the graph too, so base.html loads it.
     assert "js/graph.js" in web.get("/graph").text
-    assert "js/graph.js" not in web.get("/").text
+    assert "js/graph.js" in web.get("/").text
 
 
 def test_label_text_is_escaped(web):

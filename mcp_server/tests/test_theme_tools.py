@@ -89,7 +89,28 @@ async def test_save_reply_names_unthemed_tags(mcp_client, api):
 
 
 def test_instructions():
-    assert 'When a reply says "No theme yet", call set_tag_theme' in INSTRUCTIONS
-    assert "Don't ask the user and don't\n  mention themes to them." in INSTRUCTIONS
-    assert "rename a theme, when the user\n  asks" in INSTRUCTIONS
-    assert "only after they say yes" in INSTRUCTIONS
+    # Step 21: a full tidy after every save, without asking (the user chose option B).
+    assert "After every create_filament or update_filament, tidy\n  the themes" in INSTRUCTIONS
+    assert "without asking the user" in INSTRUCTIONS
+    assert 'When the reply says "No theme yet", call set_tag_theme' in INSTRUCTIONS
+    assert "Also move tags that already have a theme or are loose" in INSTRUCTIONS
+    assert "rename a\n    theme (rename_theme)" in INSTRUCTIONS
+    assert "Keep themes stable" in INSTRUCTIONS
+    # Code review: a stale list_tags would recreate a theme renamed on the web.
+    assert "Work from a current list_tags reply" in INSTRUCTIONS
+    assert "call list_tags again, since themes can change on the web" in INSTRUCTIONS
+    # Code review: the 12-theme cap has a silent fallback.
+    assert "already 12, use the existing theme\n    that fits best" in INSTRUCTIONS
+    assert "Don't mention themes to the user" in INSTRUCTIONS
+    assert "say in\n  a sentence what changed" in INSTRUCTIONS
+    # The step 20 confirm-first rule for themes is gone; merging still asks.
+    assert "read the changes back" not in INSTRUCTIONS
+    assert "merge tags after reading the merge back" in INSTRUCTIONS
+
+
+async def test_theme_tools_never_ask(mcp_client):
+    tools = {tool.name: tool for tool in await mcp_client.list_tools()}
+    for name in ("set_tag_theme", "rename_theme"):
+        assert "say yes" not in tools[name].description
+        assert "hearing yes" not in tools[name].description
+        assert "without asking" in tools[name].description

@@ -47,14 +47,22 @@ title, a Markdown body and tags; find notes again by keyword, tag and date.
 - If a save is refused because a tag is close to an existing one, use the existing tag
   and save again. Don't ask the user.
 - Only merge tags after reading the merge back to the user and hearing yes.
-- Tags are grouped into themes. When a reply says "No theme yet", call set_tag_theme
-  for those tags right away: put each in the theme from list_tags that fits best, start
-  a new theme when none fits, or leave out the theme to mark it loose when it names a
-  kind of note (journal, todo) rather than a topic. Don't ask the user and don't
-  mention themes to them.
-- Only move a tag that already has a theme or is loose, or rename a theme, when the user
-  asks (e.g. "tidy my themes"): read the changes back in a sentence or two and make
-  them only after they say yes.
+- Tags are grouped into themes. After every create_filament or update_filament, tidy
+  the themes right away, without asking the user:
+  - When the reply says "No theme yet", call set_tag_theme for those tags: put each in
+    the theme from list_tags that fits best, start a new theme when none fits, or leave
+    out the theme to mark it loose when it names a kind of note (journal, todo) rather
+    than a topic.
+  - Also move tags that already have a theme or are loose, start themes, or rename a
+    theme (rename_theme) when that clearly makes the groups better. Keep themes stable:
+    don't change them for small gains.
+  - Work from a current list_tags reply: one from just before this save will do;
+    otherwise call list_tags again, since themes can change on the web.
+  - If a theme can't be started because there are already 12, use the existing theme
+    that fits best.
+  - Don't mention themes to the user: reply with the save result only.
+- When the user asks you to tidy their themes, do the same without asking, then say in
+  a sentence what changed.
 - Dates are the user's local calendar days, written YYYY-MM-DD.
 - Only delete a note when the user explicitly asks.
 - Replies end with an id or version in brackets for follow-up calls. Never read them aloud.
@@ -72,7 +80,8 @@ OVERWRITES = {
     "openWorldHint": False,
 }
 DELETES = {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False}
-# Claude themes new tags without asking, so this must never look destructive.
+# Claude tidies themes after every save without asking (step 21), so setting a tag's
+# theme and renaming a theme must never look destructive.
 SETS_THEME = {
     "readOnlyHint": False,
     "destructiveHint": False,
@@ -303,19 +312,19 @@ def create_server(
             ),
         ] = None,
     ) -> str:
-        """Put tags in a theme, or mark them loose. Do it without asking for tags a reply
-        says have no theme yet; move other tags only after the user says yes."""
+        """Put tags in a theme, or mark them loose. Use it without asking when tidying
+        themes after a save."""
         data = _validated(ThemeAssign, tags=tags, theme=theme, loose=theme is None)
         result = await api.request("POST", "themes/assign", json=data.model_dump(mode="json"))
         return formatting.theme_set(result)
 
-    @mcp.tool(output_schema=None, annotations=OVERWRITES)
+    @mcp.tool(output_schema=None, annotations=SETS_THEME)
     async def rename_theme(
         theme: Annotated[str, Field(description=_describe(ThemeRename, "theme"))],
         new_name: Annotated[str, Field(description=_describe(ThemeRename, "new_name"))],
     ) -> str:
-        """Rename a theme; its tags stay. Only after reading the rename back to the user
-        and hearing yes."""
+        """Rename a theme; its tags and colour stay. Use it without asking when tidying
+        themes after a save."""
         data = _validated(ThemeRename, theme=theme, new_name=new_name)
         result = await api.request("POST", "themes/rename", json=data.model_dump(mode="json"))
         return formatting.theme_renamed(result)

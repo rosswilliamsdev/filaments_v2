@@ -201,7 +201,7 @@ Django templates and `{% include %}` partials; each HTMX swap target is its own 
 - **Title:** Lora, `text-3xl`, `neutral-800`
 - **Metadata row:** created and updated dates (`font-mono`, `text-xs`, `neutral-500`), tags
 - **Body:** Markdown rendered on the server. Body text Inter `text-base` (or `text-lg`) in `neutral-700`; headings Lora; links `brand-600`, underlined; inline code and code blocks JetBrains Mono on `neutral-100`; blockquotes with a `brand-200` left border
-- **Nothing selected:** a quiet placeholder ("Select a filament to read it") in `neutral-500`, desktop only
+- **Nothing selected:** the tag graph on its dark canvas (step 21; it was a placeholder, "Select a filament to read it"), with a "Themes" link under it, desktop only
 - **Close:** a ghost "Close ×" button above the title (desktop); on a phone, "← Back to feed" instead
 - **Not found:** "This filament doesn't exist or was deleted" (`neutral-600`, centred) with a secondary "Back to the feed" button
 - **Tables and code blocks** scroll sideways inside their own box, so the page never does
@@ -265,14 +265,14 @@ WCAG AA, per the frontend planning doc.
 ### Styling approach
 - Tailwind v4 via the standalone CLI, run by `django-tailwind-cli`. All tokens live in the `@theme` block of `backend/ui/tailwind/source.css`; the built CSS is a static file
 - No component library. Small partials composed in templates
-- Light only: no `dark:` variants and no `prefers-color-scheme` styles. **One exception (step 20):** the `/graph` canvas is dark (`graph-bg`, = `neutral-900`), with its own tokens: `graph-text` (tag labels), `graph-edge`, `theme-none` (unthemed and loose tags) and twelve theme colours `theme-0`…`theme-11` (green, orange, violet, amber, teal, rose, olive, sky, coral, lilac, sand, mint), each at least 4.5:1 on `graph-bg` (checked by `test_web_mobile.py`). Labels on the canvas get a `graph-bg` halo. The header, theme list and forms on that page stay light
+- Light only: no `dark:` variants and no `prefers-color-scheme` styles. **One exception (step 20):** the `/graph` canvas is dark (`graph-bg`, = `neutral-900`), with its own tokens: `graph-text` (tag labels), `graph-edge`, `theme-none` (unthemed and loose tags) and twelve theme colours `theme-0`…`theme-11` (green, orange, violet, amber, teal, rose, olive, sky, coral, lilac, sand, mint), each at least 4.5:1 on `graph-bg` (checked by `test_web_mobile.py`). Labels on the canvas get a `graph-bg` halo. The header, theme list and forms on that page stay light. Since step 21 the same canvas also fills the home page's empty detail pane
 
 ### Design language
 - Day One: clean, spacious, content-forward, editorial
 
 ### Anti-patterns
 - No gradients, glassmorphism or heavy decoration
-- No dark mode (the `/graph` canvas is the one dark surface)
+- No dark mode (the graph canvas, on `/graph` and in the empty detail pane, is the one dark surface)
 - No skeleton loaders; a small spinner or the save indicator instead
 - No dense tables or dashboard layouts: this is a journal, not an admin panel
 

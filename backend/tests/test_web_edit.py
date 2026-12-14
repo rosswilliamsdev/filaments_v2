@@ -341,7 +341,7 @@ def test_delete_closes_the_pane_and_drops_the_card(web):
     assert response.status_code == 200
     assert fresh(shelf).deleted_at is not None
     html = response.text
-    assert "Select a filament to read it." in html  # the placeholder
+    assert 'id="home-graph"' in html  # the tag graph replaces the placeholder (step 21)
     assert f'<li id="card-{shelf.pk}" hx-swap-oob="delete">' in html
     assert oob(html, "feed-count") == "1 match"
     assert oob(html, "feed-notice") == "Deleted “Shelf brackets”."

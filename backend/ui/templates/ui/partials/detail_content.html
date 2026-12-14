@@ -39,7 +39,14 @@
     </div>
   </div>
 {% else %}
-  <div class="mx-auto hidden h-full max-w-[720px] items-center justify-center p-8 md:flex">
-    <p class="text-neutral-500">Select a filament to read it.</p>
+  {# No filament open: the tag graph (openspec tag-graph, "The graph on the home page", step 21). Hidden below `md`, where the feed fills the screen. #}
+  <div id="home-graph" class="hidden min-h-full flex-col justify-center p-6 md:flex lg:p-8">
+    <h2 class="sr-only">Tag graph</h2>
+    {% if home_graph.has_tags %}
+      {% include "ui/partials/graph_drawing.html" with graph=home_graph.graph describedby="" %}
+    {% else %}
+      <p class="text-center text-neutral-600">No tags yet. Tags appear here as notes are saved.</p>
+    {% endif %}
+    <p class="mt-3 text-right text-sm"><a href="{% url 'graph' %}" class="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">Themes</a></p>
   </div>
 {% endif %}

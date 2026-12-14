@@ -10,6 +10,7 @@ a 303 back to `/graph`.
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from django.shortcuts import redirect, render
 from django.views import View
@@ -17,10 +18,10 @@ from pydantic import ValidationError
 
 from filaments import services
 from filaments.models import Theme
-from filaments.queries import GraphNode, tag_graph
+from filaments.queries import GraphEdge, GraphNode, tag_graph
 from schemas import ThemeAssign, ThemeRename, normalize_tag
 from ui.feed import feed_url
-from ui.graph_layout import LABEL_GAP, layout
+from ui.graph_layout import LABEL_GAP, Layout, layout
 from ui.views import HtmxLoginRequiredMixin, _never_cached
 
 # The tag form's choices. An existing theme is sent as THEME_PREFIX + its name, so no
@@ -60,9 +61,18 @@ def _tag_item(node: GraphNode, error: FormError | None) -> dict:
     }
 
 
-def _context(error: FormError | None = None) -> dict:
-    nodes, edges = tag_graph()
-    drawn = layout(nodes, edges)
+@lru_cache(maxsize=4)
+def _cached_layout(nodes: tuple[GraphNode, ...], edges: tuple[GraphEdge, ...]) -> Layout:
+    """`layout()` is deterministic and its inputs are frozen, so the same tags, themes and
+    edges reuse the last result. Since step 21 every home load, close and delete draws
+    the graph, and a spring layout takes ~150 ms at 50 tags and ~800 ms at 300. Any
+    change to a tag, theme or note's tags changes the key. The result is only read."""
+    return layout(nodes, edges)
+
+
+def _drawing(nodes: list[GraphNode], edges: list[GraphEdge]) -> dict:
+    """The SVG's data for these nodes and edges: what `graph_drawing.html` draws."""
+    drawn = _cached_layout(tuple(nodes), tuple(edges))
     loose = {node.name for node in nodes if node.loose}
 
     svg_nodes = [
@@ -93,6 +103,24 @@ def _context(error: FormError | None = None) -> dict:
         }
         for e in drawn.edges
     ]
+    return {
+        "width": drawn.width,
+        "height": drawn.height,
+        "nodes": svg_nodes,
+        "edges": svg_edges,
+        "themes": drawn.themes,
+    }
+
+
+def drawing_context() -> dict:
+    """The graph alone (no theme list): for the home page's empty detail pane (step 21).
+    Built by the same code as `/graph`, so the two drawings can't drift."""
+    nodes, edges = tag_graph()
+    return {"graph": _drawing(nodes, edges), "has_tags": bool(nodes)}
+
+
+def _context(error: FormError | None = None) -> dict:
+    nodes, edges = tag_graph()
 
     # The list: themes in slot order, each with its tags most used first; then the rest.
     by_theme: dict[str, list[GraphNode]] = defaultdict(list)
@@ -113,13 +141,7 @@ def _context(error: FormError | None = None) -> dict:
             }
         )
     return {
-        "graph": {
-            "width": drawn.width,
-            "height": drawn.height,
-            "nodes": svg_nodes,
-            "edges": svg_edges,
-            "themes": drawn.themes,
-        },
+        "graph": _drawing(nodes, edges),
         "themes": themes,
         "unthemed": [_tag_item(n, error) for n in nodes if n.theme is None and not n.loose],
         "loose": [_tag_item(n, error) for n in nodes if n.loose],

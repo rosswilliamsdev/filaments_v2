@@ -43,7 +43,7 @@ def test_sign_in_returns_to_the_shell(anon_client, user):
     )
 
     assert response["Location"] == "/"
-    assert "Select a filament to read it." in anon_client.get("/").text
+    assert 'id="home-graph"' in anon_client.get("/").text
 
 
 def test_service_token_is_not_a_session(db):
@@ -71,7 +71,7 @@ def test_shell_has_header_feed_and_detail(signed_in):
     assert re.search(r'href="/graph" class="[^"]*min-h-11', html)  # 44px on phones
     assert 'id="feed-pane"' in html and 'type="search"' in html
     assert "Dictate one to Claude" in html
-    assert 'id="detail-pane"' in html and "Select a filament to read it." in html
+    assert 'id="detail-pane"' in html and 'id="home-graph"' in html
 
 
 def test_feed_comes_before_detail_in_the_page(signed_in):
