@@ -1,4 +1,4 @@
-"""The FastMCP server: ten tools, one per API route.
+"""The FastMCP server: twelve tools, one per API route.
 
 Tool parameters are plain, described types so the published schema stays flat. Input is
 validated inside each tool with the shared `schemas` models, so validation failures and
@@ -27,6 +27,8 @@ from schemas import (
     FilamentUpdate,
     GuideUpdate,
     TagMerge,
+    ThemeAssign,
+    ThemeRename,
 )
 
 INSTRUCTIONS = f"""\
@@ -45,6 +47,14 @@ title, a Markdown body and tags; find notes again by keyword, tag and date.
 - If a save is refused because a tag is close to an existing one, use the existing tag
   and save again. Don't ask the user.
 - Only merge tags after reading the merge back to the user and hearing yes.
+- Tags are grouped into themes. When a reply says "No theme yet", call set_tag_theme
+  for those tags right away: put each in the theme from list_tags that fits best, start
+  a new theme when none fits, or leave out the theme to mark it loose when it names a
+  kind of note (journal, todo) rather than a topic. Don't ask the user and don't
+  mention themes to them.
+- Only move a tag that already has a theme or is loose, or rename a theme, when the user
+  asks (e.g. "tidy my themes"): read the changes back in a sentence or two and make
+  them only after they say yes.
 - Dates are the user's local calendar days, written YYYY-MM-DD.
 - Only delete a note when the user explicitly asks.
 - Replies end with an id or version in brackets for follow-up calls. Never read them aloud.
@@ -62,6 +72,13 @@ OVERWRITES = {
     "openWorldHint": False,
 }
 DELETES = {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False}
+# Claude themes new tags without asking, so this must never look destructive.
+SETS_THEME = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
 
 
 def _describe(model: type[BaseModel], field: str, extra: str = "") -> str:
@@ -259,7 +276,8 @@ def create_server(
 
     @mcp.tool(output_schema=None, annotations=READ_ONLY)
     async def list_tags() -> str:
-        """All tags in use with how many notes have each, most used first."""
+        """All tags in use with how many notes have each, grouped by theme, most used
+        first; then tags with no theme yet, then loose tags."""
         return formatting.tag_counts(await api.request("GET", "tags"))
 
     @mcp.tool(output_schema=None, annotations=DELETES)
@@ -272,6 +290,35 @@ def create_server(
         data = _validated(TagMerge, from_tag=from_tag, into_tag=into_tag)
         result = await api.request("POST", "tags/merge", json=data.model_dump(mode="json"))
         return formatting.merged(result)
+
+    @mcp.tool(output_schema=None, annotations=SETS_THEME)
+    async def set_tag_theme(
+        tags: Annotated[list[str], Field(description=_describe(ThemeAssign, "tags"))],
+        theme: Annotated[
+            str | None,
+            Field(
+                description=_describe(
+                    ThemeAssign, "theme", "Leave out to mark the tags loose (no theme)."
+                )
+            ),
+        ] = None,
+    ) -> str:
+        """Put tags in a theme, or mark them loose. Do it without asking for tags a reply
+        says have no theme yet; move other tags only after the user says yes."""
+        data = _validated(ThemeAssign, tags=tags, theme=theme, loose=theme is None)
+        result = await api.request("POST", "themes/assign", json=data.model_dump(mode="json"))
+        return formatting.theme_set(result)
+
+    @mcp.tool(output_schema=None, annotations=OVERWRITES)
+    async def rename_theme(
+        theme: Annotated[str, Field(description=_describe(ThemeRename, "theme"))],
+        new_name: Annotated[str, Field(description=_describe(ThemeRename, "new_name"))],
+    ) -> str:
+        """Rename a theme; its tags stay. Only after reading the rename back to the user
+        and hearing yes."""
+        data = _validated(ThemeRename, theme=theme, new_name=new_name)
+        result = await api.request("POST", "themes/rename", json=data.model_dump(mode="json"))
+        return formatting.theme_renamed(result)
 
     @mcp.tool(output_schema=None, annotations=READ_ONLY)
     async def get_writing_guide() -> str:

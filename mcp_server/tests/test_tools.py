@@ -30,7 +30,7 @@ async def fails(client, tool: str, **arguments) -> str:
 # --- Tool list ------------------------------------------------------------------
 
 
-async def test_ten_tools_with_annotations(mcp_client):
+async def test_twelve_tools_with_annotations(mcp_client):
     tools = {tool.name: tool for tool in await mcp_client.list_tools()}
 
     assert set(tools) == {
@@ -41,6 +41,8 @@ async def test_ten_tools_with_annotations(mcp_client):
         "delete_filament",
         "list_tags",
         "merge_tags",
+        "set_tag_theme",
+        "rename_theme",
         "get_writing_guide",
         "update_writing_guide",
         "list_dictations",
@@ -59,6 +61,10 @@ async def test_ten_tools_with_annotations(mcp_client):
     assert tools["delete_filament"].annotations.destructive_hint is True
     assert tools["update_writing_guide"].annotations.destructive_hint is True
     assert tools["merge_tags"].annotations.destructive_hint is True
+    # Claude themes new tags without asking: never destructive. Renaming asks first.
+    assert tools["set_tag_theme"].annotations.destructive_hint is False
+    assert tools["set_tag_theme"].annotations.idempotent_hint is True
+    assert tools["rename_theme"].annotations.destructive_hint is True
     assert "maxItems" not in str(tools["create_filament"].input_schema)
 
 
@@ -176,9 +182,12 @@ async def test_malformed_id_is_not_found_without_a_request(mcp_client, api, bad_
 
 
 async def test_list_tags(mcp_client, api):
-    api.body = [{"name": "music", "count": 5}, {"name": "art", "count": 2}]
+    api.body = [
+        {"name": "music", "count": 5, "theme": "Making", "loose": False},
+        {"name": "art", "count": 2, "theme": None, "loose": False},
+    ]
 
-    assert await call(mcp_client, "list_tags") == "music (5), art (2)"
+    assert await call(mcp_client, "list_tags") == "Making: music (5)\nNo theme yet: art (2)"
     assert api.last.url.path == "/api/tags"
 
 

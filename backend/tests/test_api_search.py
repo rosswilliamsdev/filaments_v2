@@ -206,7 +206,9 @@ def test_tag_counts_exclude_soft_deleted_and_hide_unused(client):
     replaced = make("Four", tags=["old-tag"])
     services.update_filament(replaced, {"tags": []})
 
-    assert client.get("/api/tags").json() == [{"name": "music", "count": 2}]
+    assert client.get("/api/tags").json() == [
+        {"name": "music", "count": 2, "theme": None, "loose": False}
+    ]
 
 
 def test_tags_ordered_by_count_then_name(client):

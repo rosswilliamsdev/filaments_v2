@@ -36,6 +36,8 @@ Scope and design decisions live in [`docs/PRD.md`](docs/PRD.md), [`docs/backend-
 | 16 | Mobile layout + accessibility pass | Phase 2 | 15 |
 | 17 | Keep the user's voice: original dictations + writing guide | Future | 11, 15 |
 | 18 | No near-duplicate tags: refuse close tags, merge tags | Future | 17 |
+| 19 | Upload documents as notes | Future | 15, 18 |
+| 20 | Tag themes + the tag graph | Future | 18, 16 |
 
 Steps 8 and 10 don't depend on the API chain, so they can be done earlier or alongside steps 4–7.
 
@@ -216,6 +218,13 @@ Settled in an explore session on 2026-12-12 (closes PRD open question #6). Mostl
 - **Limits:** 5 MB a file (the edge refuses bodies over 20 MB), PDFs ≤10 pages, ≤200,000 characters of text. Refused: other file types (checked by content), non-UTF-8 text, PDFs that need a password, PDFs with no text (scanned; no OCR)
 - **PDF text** with pypdf: lines joined into paragraphs (blank lines, sentence ends, short lines, form fields, rejoined hyphenation), Markdown syntax at line starts escaped
 
+### 20. Tag themes and the tag graph (`tag-themes-graph`)
+Settled in an explore session on 2026-12-13: something like Obsidian's graph, without linking notes.
+- **Themes:** Claude groups tags into named themes (`Theme`, ≤12, a fixed colour slot each). Each tag is in one theme, or **loose** when it names a kind of note (`journal`, `todo`)
+- **Silent theming:** a save that adds a tag with no theme replies "No theme yet: ocean."; Claude calls `set_tag_theme` without asking. Renames (`rename_theme`) and moving themed tags happen only after a read-back and a yes ("tidy my themes"). `list_tags` replies grouped by theme. Twelve MCP tools; routes `/api/themes/assign` and `/api/themes/rename`
+- **`/graph`** (header link): tags on a dark canvas, sized by use, joined when they share a note (weighted so `journal` doesn't dominate), coloured and labelled by theme, loose tags faded; laid out on the server with networkx (+ numpy), seeded so it doesn't jump; nodes link to the feed; `graph.js` highlights neighbours. A theme list beside it renames themes and moves tags. Phones get the list only
+- `merge_tags` keeps themes; `/graph`, `/graph/themes`, `/graph/tags` added to the edge allowlist
+
 ---
 
 ## Future (not scheduled)
@@ -254,4 +263,10 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [x] **Step 19, deploy** (done 2026-12-12, curl checks passed): `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/upload` → 302 to login, `/upload/x` → 404, a 25 MB POST to `/upload` → 413, `/filaments/<uuid>/original` → 302 to login; `/api/`, `/admin/`, `/o/introspect/` → 404
 - [x] **Step 19, desktop** (done 2026-12-13): upload a Markdown file with front matter (title and tags filled in; the note opens; searching a word from it finds it; "Original file" downloads the same file). Then two or three real PDFs: check the paragraphs read well (the joining rules were written without real files; edit the body if not)
 - [x] **Step 19, phone** (done 2026-12-13): Upload from the header; the file picker offers `.md` files (if they're greyed out, drop `accept` from the file field in `ui/templates/ui/upload.html`); the upload works over the tunnel and opens the note
+- [ ] **Step 20, deploy:** `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge` (the Caddyfile changed). Curl the edge: `/graph` → 302 to login, `/graph/x` → 404, `/api/themes/assign`, `/api/`, `/admin/`, `/o/introspect/` → 404
+- [ ] **Step 20, connector:** reconnect in the Claude app so Claude sees twelve tools and the theme instructions
+- [ ] **Step 20, first tidy:** ask Claude to "tidy my themes": it proposes themes and loose tags for the existing tags and sets them only after your yes. `/graph` then shows coloured, named clusters
+- [ ] **Step 20, capture:** dictate a note that needs a new tag. You hear only "Saved …"; the tag shows in a theme on `/graph`
+- [ ] **Step 20, desktop:** hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout)
+- [ ] **Step 20, phone and screen reader:** `/graph` at 375px shows only the theme list (no sideways scroll, tags and forms easy to tap); VoiceOver or NVDA reads the theme list and the node names
 - [x] **Step 19, Claude** (done 2026-12-13): ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"

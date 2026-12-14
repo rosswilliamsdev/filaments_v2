@@ -65,6 +65,10 @@ def test_shell_has_header_feed_and_detail(signed_in):
     html = response.text
     assert ">Filaments</a>" in html
     assert 'action="/accounts/logout/"' in html and "Sign out" in html
+    # Step 20: the Graph link comes first, before Upload and the writing guide.
+    links = [html.index(f'href="/{page}"') for page in ("graph", "upload", "guide")]
+    assert links == sorted(links)
+    assert re.search(r'href="/graph" class="[^"]*min-h-11', html)  # 44px on phones
     assert 'id="feed-pane"' in html and 'type="search"' in html
     assert "Dictate one to Claude" in html
     assert 'id="detail-pane"' in html and "Select a filament to read it." in html

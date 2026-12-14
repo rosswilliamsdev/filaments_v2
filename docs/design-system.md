@@ -265,14 +265,14 @@ WCAG AA, per the frontend planning doc.
 ### Styling approach
 - Tailwind v4 via the standalone CLI, run by `django-tailwind-cli`. All tokens live in the `@theme` block of `backend/ui/tailwind/source.css`; the built CSS is a static file
 - No component library. Small partials composed in templates
-- Light only: no `dark:` variants and no `prefers-color-scheme` styles
+- Light only: no `dark:` variants and no `prefers-color-scheme` styles. **One exception (step 20):** the `/graph` canvas is dark (`graph-bg`, = `neutral-900`), with its own tokens: `graph-text` (tag labels), `graph-edge`, `theme-none` (unthemed and loose tags) and twelve theme colours `theme-0`…`theme-11` (green, orange, violet, amber, teal, rose, olive, sky, coral, lilac, sand, mint), each at least 4.5:1 on `graph-bg` (checked by `test_web_mobile.py`). Labels on the canvas get a `graph-bg` halo. The header, theme list and forms on that page stay light
 
 ### Design language
 - Day One: clean, spacious, content-forward, editorial
 
 ### Anti-patterns
 - No gradients, glassmorphism or heavy decoration
-- No dark mode
+- No dark mode (the `/graph` canvas is the one dark surface)
 - No skeleton loaders; a small spinner or the save indicator instead
 - No dense tables or dashboard layouts: this is a journal, not an admin panel
 

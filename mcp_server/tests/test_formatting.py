@@ -140,10 +140,63 @@ def test_full_filament_has_the_whole_body():
 
 
 def test_tag_counts():
-    tags = [{"name": "music", "count": 5}, {"name": "art", "count": 2}]
+    tags = [
+        {"name": "music", "count": 5, "theme": "Making", "loose": False},
+        {"name": "art", "count": 2, "theme": "Making", "loose": False},
+    ]
 
-    assert formatting.tag_counts(tags) == "music (5), art (2)"
+    assert formatting.tag_counts(tags) == "Making: music (5), art (2)"
     assert formatting.tag_counts([]) == "No tags yet."
+
+
+def test_tag_counts_grouped_by_theme():
+    tags = [
+        {"name": "journal", "count": 8, "theme": None, "loose": True},
+        {"name": "spirituality", "count": 7, "theme": "Spirit", "loose": False},
+        {"name": "dreams", "count": 5, "theme": "Night", "loose": False},
+        {"name": "surrender", "count": 3, "theme": "Spirit", "loose": False},
+        {"name": "ocean", "count": 1, "theme": "Night", "loose": False},
+        {"name": "todo", "count": 1, "theme": None, "loose": False},
+    ]
+
+    assert formatting.tag_counts(tags) == (
+        "Spirit: spirituality (7), surrender (3)\n"
+        "Night: dreams (5), ocean (1)\n"
+        "No theme yet: todo (1)\n"
+        "Loose: journal (8)"
+    )
+
+
+def test_saved_and_updated_name_unthemed_tags():
+    note = {
+        "id": "x",
+        "title": "Sea",
+        "tags": ["design", "typography"],
+        "unthemed_tags": ["typography"],
+    }
+
+    assert formatting.saved(note) == (
+        'Saved "Sea" with tags design and typography. No theme yet: typography. [id x]'
+    )
+    assert formatting.updated(note, ["tags"]) == (
+        'Updated "Sea": tags are now design and typography. No theme yet: typography. [id x]'
+    )
+    assert "No theme" not in formatting.saved(note | {"unthemed_tags": []})
+
+
+def test_theme_replies():
+    assert formatting.theme_set({"tags": ["ocean"], "theme": "Night", "loose": False}) == (
+        "Put ocean in Night."
+    )
+    assert formatting.theme_set({"tags": ["ocean", "fear"], "theme": "Night", "loose": False}) == (
+        "Put ocean and fear in Night."
+    )
+    assert formatting.theme_set({"tags": ["journal"], "theme": None, "loose": True}) == (
+        "Marked journal as loose."
+    )
+    assert formatting.theme_renamed({"old_name": "Night", "new_name": "The Deep"}) == (
+        "Renamed Night to The Deep."
+    )
 
 
 def test_validation_message_from_pydantic():

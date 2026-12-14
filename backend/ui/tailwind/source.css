@@ -3,7 +3,7 @@
  * Built by django-tailwind-cli into ui/build/css/tailwind.css (served as /static/css/tailwind.css):
  *   uv run --env-file .env backend/manage.py tailwind build      (once)
  *   uv run --env-file .env backend/manage.py tailwind runserver  (dev server + rebuild on save)
- * Light only: no dark variants.
+ * Light only: no dark variants. One exception: the /graph canvas is dark (step 20).
  */
 @import "tailwindcss";
 
@@ -132,6 +132,29 @@
   --ease-default: ease-in-out;
   --default-transition-duration: 150ms;
   --default-transition-timing-function: ease-in-out;
+}
+
+/* --- The /graph canvas (step 20): the one dark surface ----------------------------
+   `static`: these are read through var() from the graph's SVG (a theme's colour comes
+   from its slot at runtime), so they're emitted even though no utility class uses them.
+   Every colour here keeps label text at 4.5:1 or more on graph-bg (test_web_mobile). */
+@theme static {
+  --color-graph-bg: #1c1917; /* neutral-900 */
+  --color-graph-text: #e7e5e4; /* tag labels */
+  --color-graph-edge: #a8a29e;
+  --color-theme-none: #8a8580; /* unthemed and loose tags */
+  --color-theme-0: #5fb38f; /* green */
+  --color-theme-1: #e07a52; /* orange */
+  --color-theme-2: #9a8cf0; /* violet */
+  --color-theme-3: #d6a03f; /* amber */
+  --color-theme-4: #4fb3bf; /* teal */
+  --color-theme-5: #e07aa0; /* rose */
+  --color-theme-6: #a8b85a; /* olive */
+  --color-theme-7: #6aa6e8; /* sky */
+  --color-theme-8: #e88a7a; /* coral */
+  --color-theme-9: #c58ee0; /* lilac */
+  --color-theme-10: #c8a77a; /* sand */
+  --color-theme-11: #7fcf9f; /* mint */
 }
 
 /* --- Base ------------------------------------------------------------------------ */
@@ -321,6 +344,73 @@
   .markdown th { @apply bg-neutral-100 font-semibold; }
   .markdown hr { @apply border-neutral-200; }
   .markdown img { @apply max-w-full rounded-md; }
+
+  /* --- /graph (step 20) ----------------------------------------------------------- */
+  .graph-canvas {
+    @apply block h-auto w-full rounded-lg;
+    background: var(--color-graph-bg);
+  }
+  .graph-edge {
+    stroke: var(--color-graph-edge);
+    stroke-opacity: 0.35;
+    stroke-linecap: round;
+  }
+  .graph-node circle {
+    fill: var(--slot-colour, var(--color-theme-none));
+    stroke: var(--color-graph-bg);
+    stroke-width: 1.5;
+  }
+  .graph-node text {
+    fill: var(--color-graph-text);
+    font: 500 13px var(--font-sans);
+  }
+  /* A halo in the canvas colour keeps labels readable where they cross edges or nodes. */
+  .graph-node text,
+  .graph-theme-label {
+    paint-order: stroke;
+    stroke: var(--color-graph-bg);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .graph-node a {
+    outline: none; /* the ring is drawn on the circle instead */
+  }
+  .graph-node a:focus-visible circle {
+    stroke: var(--color-graph-text);
+    stroke-width: 3;
+  }
+  .graph-theme-label {
+    fill: var(--slot-colour);
+    font: 600 15px var(--font-mono);
+  }
+  .graph-loose {
+    opacity: 0.45;
+  }
+  /* graph.js: while a tag is hovered or focused, everything not touching it fades. */
+  .graph-canvas[data-highlighting] :is(.graph-node, .graph-edge):not([data-lit]) {
+    opacity: 0.12;
+  }
+  .graph-node,
+  .graph-edge {
+    transition: opacity var(--duration-default) var(--ease-default);
+  }
+  .slot-0 { --slot-colour: var(--color-theme-0); }
+  .slot-1 { --slot-colour: var(--color-theme-1); }
+  .slot-2 { --slot-colour: var(--color-theme-2); }
+  .slot-3 { --slot-colour: var(--color-theme-3); }
+  .slot-4 { --slot-colour: var(--color-theme-4); }
+  .slot-5 { --slot-colour: var(--color-theme-5); }
+  .slot-6 { --slot-colour: var(--color-theme-6); }
+  .slot-7 { --slot-colour: var(--color-theme-7); }
+  .slot-8 { --slot-colour: var(--color-theme-8); }
+  .slot-9 { --slot-colour: var(--color-theme-9); }
+  .slot-10 { --slot-colour: var(--color-theme-10); }
+  .slot-11 { --slot-colour: var(--color-theme-11); }
+  /* The swatch beside a theme in the list (on the light page). */
+  .theme-swatch {
+    @apply inline-block size-3 shrink-0 rounded-full;
+    background: var(--slot-colour, var(--color-theme-none));
+  }
 }
 
 /* --- HTMX hooks: fade swapped content; respect reduced motion --------------------- */

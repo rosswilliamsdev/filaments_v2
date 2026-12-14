@@ -31,6 +31,12 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 - **Tag**
   - `id` — auto-increment primary key
   - `name` — unique, lowercase, hyphenated
+  - `theme` — nullable foreign key to Theme (step 20; set to null if the theme is deleted)
+  - `loose` — true when the tag deliberately has no theme (it names a kind of note, e.g. `journal`); a loose tag has no theme
+- **Theme** (step 20) — a named group of tags, kept by Claude and the user
+  - `name` — 1–40 characters, unique ignoring case, kept as written
+  - `slot` — colour slot 0–11, unique; the lowest free one, chosen once at creation
+  - At most 12; deleted when its last tag leaves it
 - **Dictation** (step 17) — the user's words exactly as Claude received them, for one capture or addition
   - `id` — UUID primary key
   - `filament` — foreign key, deleted with the filament (the purge)
@@ -47,6 +53,7 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 
 ### Relationships
 - Filament ↔ Tag: many-to-many (≤8 tags per filament)
+- Theme → Tag: one-to-many (a tag is in at most one theme)
 - Filament → Dictation: one-to-many, oldest first
 - Filament → Original: at most one, only for uploads
 
@@ -55,6 +62,7 @@ A private notes repository filled by dictating to Claude in the Claude app. Clau
 - **Tag normalization** happens server-side on every write: trim, strip accents from Latin letters, lowercase, each run of non-letters/digits (spaces, punctuation, `_`) → one hyphen, trim hyphens, dedupe, then get-or-create. Empty or over-long tags are rejected rather than fixed; the 8-tag limit counts tags after dedupe. Implemented in `schemas/tags.py`.
 - **Close tags** (step 18): a write that would create a tag close to an existing one (same word apart from hyphens, singular/plural of the end, or a missing, extra or swapped letter in tags of 7+ characters; never a changed letter or one tag inside another) is refused with a 422 on `tags` naming the existing tag. Tags the filament already has are never refused. The matcher is `schemas.tags.is_close`; the check is in `services._tags_for`, so the API and the web editor both apply it. `merge_close_tags` (management command) merged the pairs that existed before.
 - **Uploads** (step 19) come only from the web UI (`/upload`), never the API: `filaments/uploads.py` reads the file (kind by content; Markdown front matter and a leading `# Heading` become title and tag hints; PDF text extracted with pypdf, no OCR) and `services.create_upload` stores the filament, tags and original in one transaction. The body is capped at 200,000 characters so `search_vector` stays under Postgres's 1 MB `tsvector` limit. `FilamentOut.original_filename` names the file (null otherwise); the API never serves the bytes.
+- **Themes** (step 20): `FilamentOut.unthemed_tags` lists a filament's tags with no theme that aren't loose; the MCP save replies turn it into "No theme yet: …", and Claude themes those tags without asking. `services.assign_theme` / `rename_theme`; `merge_tags` keeps the target's theme (or takes the merged tag's). `queries.tag_graph` gives the `/graph` nodes and edges (pairs of tags sharing a live filament, weighted shared / √(count_a × count_b)). Theme edits are last-write-wins, not version-checked.
 - **No versioning or edit history.** The original dictations are a record of what the user said, not a history of the note.
 
 ## API Design
@@ -67,14 +75,16 @@ REST with Django Ninja, all routes under `/api/`, no version prefix (single clie
 | GET | `/api/filaments/{id}` | Get one filament (with `original_filename` for an upload) |
 | PATCH | `/api/filaments/{id}` | Update title, body, and/or tags; a `dictation` (with a body) is added as the newest |
 | DELETE | `/api/filaments/{id}` | Soft delete |
-| GET | `/api/tags` | All tags with usage counts |
+| GET | `/api/tags` | All tags with usage counts, theme and loose |
 | POST | `/api/tags/merge` | Move every note from `from_tag` to `into_tag` and delete `from_tag` |
+| POST | `/api/themes/assign` | Put `tags` in `theme` (made if new), or mark them `loose`; 404 for an unknown tag, 422 at 12 themes |
+| POST | `/api/themes/rename` | Rename a theme; 404 unknown, 422 if the name is taken |
 | GET | `/api/guide` | The writing guide: text and version |
 | PUT | `/api/guide` | Replace the guide; 409 if the version is stale |
 | GET | `/api/dictations` | Recent dictations with their notes, newest first (`limit` 1–20, `offset`) |
 | GET | `/api/health` | Health check (unauthenticated) |
 
-**MCP tools map one-to-one onto these routes:** `create_filament`, `search_filaments` (no query lists newest first), `get_filament`, `update_filament`, `delete_filament`, `list_tags`, `merge_tags`, `get_writing_guide`, `update_writing_guide`, `list_dictations`. Listing and searching were merged into one tool in step 7, since both used `GET /api/filaments`.
+**MCP tools map one-to-one onto these routes:** `create_filament`, `search_filaments` (no query lists newest first), `get_filament`, `update_filament`, `delete_filament`, `list_tags`, `merge_tags`, `set_tag_theme`, `rename_theme`, `get_writing_guide`, `update_writing_guide`, `list_dictations`. Listing and searching were merged into one tool in step 7, since both used `GET /api/filaments`.
 
 - **No real-time** features (no websockets or SSE).
 - **OpenAPI docs** are auto-generated by Ninja at `/api/docs` (schema at `/api/openapi.json`), served only when `DJANGO_DEBUG` is on (local development). Ninja doesn't put them behind the service token, so the laptop deployment turns them off.

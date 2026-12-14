@@ -9,14 +9,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from filaments.default_guide import DEFAULT_GUIDE
-from filaments.models import Dictation, Filament, Original, Tag, WritingGuide
+from filaments.models import Dictation, Filament, Original, Tag, Theme, WritingGuide
 from filaments.uploads import Document
-from schemas import FilamentCreate, close_tag_message, is_close
+from schemas import MAX_THEMES, FilamentCreate, close_tag_message, is_close
 
 
 class CloseTag(Exception):
@@ -249,6 +249,7 @@ def merge_tags(from_name: str, into_name: str) -> int:
     """
     if from_name == into_name:
         raise TagMergeError("Those are the same tag")
+    _lock_themes()  # the merge may move a tag into a theme, or empty one
     # Locked, so a parallel merge of the same tags waits instead of colliding.
     names = [from_name, into_name]
     tags = {tag.name: tag for tag in Tag.objects.select_for_update().filter(name__in=names)}
@@ -256,6 +257,11 @@ def merge_tags(from_name: str, into_name: str) -> int:
         if name not in tags:
             raise TagNotFound(f"There's no tag {name}")
     source, target = tags[from_name], tags[into_name]
+    # Step 20: the kept tag keeps its theme (or loose mark); with neither, it takes the
+    # merged tag's, so a merge never drops a tag out of its theme.
+    if target.theme_id is None and not target.loose:
+        target.theme_id, target.loose = source.theme_id, source.loose
+        target.save(update_fields=["theme", "loose"])
     link = Filament.tags.through
     moved = link.objects.filter(tag=source)
     changed = moved.filter(filament__deleted_at__isnull=True).count()
@@ -269,7 +275,106 @@ def merge_tags(from_name: str, into_name: str) -> int:
         ignore_conflicts=True,  # a link added since `already` was read is fine
     )
     source.delete()  # its remaining links cascade
+    _delete_empty_themes({source.theme_id})
     return changed
+
+
+# --- Themes (roadmap step 20) ---------------------------------------------------------
+
+
+class ThemeError(Exception):
+    """A theme change that can't happen; the message is speakable."""
+
+
+class ThemeNotFound(ThemeError):
+    """No theme has that name (the API answers 404)."""
+
+
+class ThemeNameTaken(ThemeError):
+    """Another theme already has the new name."""
+
+
+class ThemeLimit(ThemeError):
+    """There are already MAX_THEMES themes."""
+
+
+# Any number; it only has to be the same in every theme write. A row lock can't do this
+# job: with no theme rows yet there's nothing to lock, and parallel set_tag_theme calls
+# (Claude makes them) would all take slot 0.
+_THEME_LOCK_KEY = 2020_12_13
+
+
+def _lock_themes() -> None:
+    """Serialize every write that creates, renames, fills or empties a theme, until the
+    transaction ends (a Postgres advisory lock)."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_THEME_LOCK_KEY])
+
+
+def _delete_empty_themes(theme_ids: set[int | None]) -> None:
+    Theme.objects.filter(pk__in=theme_ids - {None}, tags__isnull=True).delete()
+
+
+def _delete_hidden_themes() -> None:
+    """Delete themes with no tag on a live filament. A tag keeps its row (and theme) when
+    its last note is edited away, deleted or purged; such a theme shows nowhere (not in
+    list_tags or /graph), so it mustn't take one of the 12 places or block a name."""
+    live = Q(tags__filaments__deleted_at__isnull=True) & Q(tags__filaments__isnull=False)
+    Theme.objects.exclude(pk__in=Theme.objects.filter(live).values("pk")).delete()
+
+
+def _theme_named(name: str) -> Theme:
+    """The theme called `name` (ignoring case), made with the lowest free colour slot if
+    there's none. Call with the theme lock held."""
+    theme = Theme.objects.filter(name__iexact=name).first()
+    if theme is not None:
+        return theme
+    taken = set(Theme.objects.values_list("slot", flat=True))
+    if len(taken) >= MAX_THEMES:
+        raise ThemeLimit(f"There are already {MAX_THEMES} themes; use one of them")
+    slot = min(set(range(Theme.SLOTS)) - taken)
+    return Theme.objects.create(name=name, slot=slot)
+
+
+@transaction.atomic
+def assign_theme(names: list[str], theme_name: str | None, *, loose: bool = False) -> Theme | None:
+    """Put the tags in `theme_name` (made if new), or with no theme name clear their theme
+    and set `loose`. Every tag must exist. Themes left empty are deleted. Returns the theme.
+
+    `names` and `theme_name` are already validated (`schemas.ThemeAssign`). The API only
+    ever sends a theme or loose; the web form can also clear both ("No theme").
+    """
+    _lock_themes()
+    _delete_hidden_themes()
+    tags = {tag.name: tag for tag in Tag.objects.select_for_update().filter(name__in=names)}
+    for name in names:
+        if name not in tags:
+            raise TagNotFound(f"There's no tag {name}")
+    theme = _theme_named(theme_name) if theme_name is not None else None
+    before = {tag.theme_id for tag in tags.values()}
+    Tag.objects.filter(pk__in=[tag.pk for tag in tags.values()]).update(
+        theme=theme, loose=theme is None and loose
+    )
+    _delete_empty_themes(before - {theme.pk if theme else None})
+    return theme
+
+
+@transaction.atomic
+def rename_theme(old_name: str, new_name: str) -> tuple[str, str]:
+    """Rename a theme (found ignoring case); its tags and colour stay. A change of case
+    alone is allowed. Returns (the name it had, the name it has now)."""
+    _lock_themes()
+    _delete_hidden_themes()
+    theme = Theme.objects.filter(name__iexact=old_name).first()
+    if theme is None:
+        raise ThemeNotFound(f"There's no theme {old_name}")
+    other = Theme.objects.filter(name__iexact=new_name).exclude(pk=theme.pk).first()
+    if other is not None:
+        raise ThemeNameTaken(f"There's already a theme {other.name}; move the tags instead")
+    had = theme.name
+    theme.name = new_name
+    theme.save(update_fields=["name"])
+    return had, new_name
 
 
 def soft_delete_filament(filament: Filament) -> Filament:

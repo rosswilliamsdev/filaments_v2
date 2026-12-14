@@ -4,6 +4,8 @@ Shared by the API (step 5) and the Phase 2 feed, mirroring `services.py` for wri
 """
 
 import datetime as dt
+import math
+from dataclasses import dataclass
 
 from django.contrib.postgres.aggregates import StringAgg
 from django.contrib.postgres.search import (
@@ -101,15 +103,77 @@ def search_filaments(params: FilamentListParams) -> tuple[QuerySet[Filament], in
     return page, total
 
 
-def tag_counts() -> QuerySet:
-    """Tags used by at least one live filament, most used first, as {name, count} dicts."""
+def _live_tags() -> QuerySet[Tag]:
+    """Tags on at least one live filament, with `count` (live filaments), most used first."""
     # The soft-delete default manager doesn't apply to joins, so filter deleted rows here.
     return (
         Tag.objects.annotate(count=Count("filaments", filter=Q(filaments__deleted_at__isnull=True)))
         .filter(count__gt=0)
         .order_by("-count", "name")
-        .values("name", "count")
     )
+
+
+def tag_counts() -> list[dict]:
+    """Tags used by at least one live filament, most used first, as
+    {name, count, theme, loose} dicts (`theme` is the theme's name or None)."""
+    rows = _live_tags().values("name", "count", "loose", theme_name=F("theme__name"))
+    return [
+        {"name": r["name"], "count": r["count"], "theme": r["theme_name"], "loose": r["loose"]}
+        for r in rows
+    ]
+
+
+@dataclass(frozen=True)
+class GraphNode:
+    name: str
+    count: int  # live filaments with this tag
+    theme: str | None
+    slot: int | None  # the theme's colour slot
+    loose: bool
+
+
+@dataclass(frozen=True)
+class GraphEdge:
+    a: str  # a < b
+    b: str
+    shared: int  # live filaments with both tags
+    weight: float  # shared / sqrt(count_a * count_b), in (0, 1]
+
+
+def tag_graph() -> tuple[list[GraphNode], list[GraphEdge]]:
+    """The tag graph for `/graph` (step 20): every tag on a live filament, and an edge for
+    each pair of tags sharing at least one live filament.
+
+    The weight (Ochiai) divides by both tags' sizes, so a tag on many notes (journal)
+    doesn't outweigh a rarer pair that nearly always appear together.
+    """
+    nodes = [
+        GraphNode(
+            t.name, t.count, t.theme.name if t.theme else None, t.theme and t.theme.slot, t.loose
+        )
+        for t in _live_tags().select_related("theme")
+    ]
+    counts = {node.name: node.count for node in nodes}
+    pairs = (
+        FilamentTag.objects.filter(filament__deleted_at__isnull=True)
+        .annotate(other=F("filament__tags__name"))
+        # `<` also drops the NULL a note with one tag gives; a separate isnull filter
+        # would add another join of the tags table.
+        .filter(tag__name__lt=F("other"))
+        .values("tag__name", "other")
+        .annotate(shared=Count("filament", distinct=True))
+        .order_by("tag__name", "other")
+    )
+    edges = [
+        GraphEdge(
+            p["tag__name"],
+            p["other"],
+            p["shared"],
+            p["shared"] / math.sqrt(counts[p["tag__name"]] * counts[p["other"]]),
+        )
+        for p in pairs
+    ]
+    return nodes, edges
 
 
 def recent_dictations(params: DictationListParams) -> tuple[QuerySet[Dictation], int]:

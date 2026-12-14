@@ -170,6 +170,17 @@ def test_text_contrast_is_aa(foreground, background):
     assert ratio(colours[foreground], colours[background]) >= 4.5
 
 
+# Step 20: label text on the dark /graph canvas: tag names, and theme names in their colour.
+GRAPH_LABELS = ["graph-text", *(f"theme-{slot}" for slot in range(12))]
+
+
+@pytest.mark.parametrize("label", GRAPH_LABELS)
+def test_graph_label_contrast_is_aa(label):
+    colours = tokens()
+
+    assert ratio(colours[label], colours["graph-bg"]) >= 4.5
+
+
 def test_focus_ring_contrast():
     colours = tokens()
 

@@ -8,7 +8,7 @@ plain enough to be read aloud by Claude.
 import unicodedata
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 from pydantic_core import PydanticCustomError
 
 MAX_TAGS = 8
@@ -80,6 +80,9 @@ def normalize_tags(raw_tags: list[str]) -> list[str]:
 class TagWithCount(BaseModel):
     name: str
     count: int
+    # Step 20: the tag's theme, or None; `loose` marks a tag deliberately in no theme.
+    theme: str | None = None
+    loose: bool = False
 
 
 # --- Close tags (roadmap step 18) -------------------------------------------------
@@ -166,3 +169,92 @@ class TagMergeOut(BaseModel):
     from_tag: str
     into_tag: str
     changed: int  # live notes that had from_tag
+
+
+# --- Themes (roadmap step 20) ---------------------------------------------------------
+# A theme is a short name that groups tags ("Night", "Spirit"). Each tag is in at most one
+# theme, or marked loose: it names a kind of note (journal, todo), not a topic.
+
+MAX_THEMES = 12
+MAX_THEME_NAME_LENGTH = 40
+MAX_THEME_TAGS = 20
+
+
+def _theme_name(raw: str) -> str:
+    name = " ".join(raw.split())
+    if not name:
+        raise PydanticCustomError("blank", "Theme names can't be empty")
+    if len(name) > MAX_THEME_NAME_LENGTH:
+        raise PydanticCustomError(
+            "theme_name_length",
+            "Theme names are at most {limit} characters",
+            {"limit": MAX_THEME_NAME_LENGTH},
+        )
+    return name
+
+
+# Inner runs of spaces are collapsed too, so "The  Deep" and "The Deep" are one theme.
+ThemeName = Annotated[str, AfterValidator(_theme_name)]
+
+
+def _normalized_theme_tags(raw_tags: list[str]) -> list[str]:
+    try:
+        tags = normalize_tags(raw_tags)
+    except ValueError as exc:
+        raise PydanticCustomError("invalid_tag", str(exc)) from None
+    if not tags:
+        raise PydanticCustomError("no_tags", "Name at least one tag")
+    if len(tags) > MAX_THEME_TAGS:
+        raise PydanticCustomError(
+            "theme_tag_limit",
+            "Set at most {limit} tags at once; got {count}",
+            {"limit": MAX_THEME_TAGS, "count": len(tags)},
+        )
+    return tags
+
+
+class ThemeAssign(BaseModel):
+    """Put tags in a theme (made if new), or mark them loose."""
+
+    tags: Annotated[
+        list[str],
+        AfterValidator(_normalized_theme_tags),
+        Field(description=f"Existing tags, 1-{MAX_THEME_TAGS}, e.g. ['ocean', 'fear']."),
+    ]
+    theme: Annotated[
+        ThemeName | None,
+        Field(
+            description=(
+                "A theme name, e.g. 'Night'. An existing theme is reused (case doesn't "
+                "matter); a new name makes a new theme."
+            )
+        ),
+    ] = None
+    loose: Annotated[
+        bool,
+        Field(description="Mark the tags as belonging to no theme, e.g. journal or todo."),
+    ] = False
+
+    @model_validator(mode="after")
+    def _theme_or_loose(self) -> "ThemeAssign":
+        if (self.theme is None) == (not self.loose):
+            raise PydanticCustomError("theme_or_loose", "Give a theme, or mark the tags loose")
+        return self
+
+
+class ThemeAssignOut(BaseModel):
+    tags: list[str]
+    theme: str | None  # the theme's stored name; None when the tags were marked loose
+    loose: bool
+
+
+class ThemeRename(BaseModel):
+    """Rename a theme; its tags and colour stay."""
+
+    theme: Annotated[ThemeName, Field(description="The theme's current name, e.g. 'Night'.")]
+    new_name: Annotated[ThemeName, Field(description="The new name, e.g. 'The Deep'.")]
+
+
+class ThemeRenameOut(BaseModel):
+    old_name: str
+    new_name: str

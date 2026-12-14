@@ -1,5 +1,6 @@
 from django.urls import path
 
+from ui.graph import GraphView, TagThemeView, ThemeRenameView
 from ui.views import (
     FeedView,
     FilamentDeleteView,
@@ -20,4 +21,7 @@ urlpatterns = [
     path("filaments/<str:pk>/original", FilamentOriginalView.as_view(), name="filament-original"),
     path("guide", GuideView.as_view(), name="guide"),
     path("upload", UploadView.as_view(), name="upload"),
+    path("graph", GraphView.as_view(), name="graph"),
+    path("graph/themes", ThemeRenameView.as_view(), name="graph-themes"),
+    path("graph/tags", TagThemeView.as_view(), name="graph-tags"),
 ]

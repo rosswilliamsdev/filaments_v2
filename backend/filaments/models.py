@@ -7,15 +7,53 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 
+class Theme(models.Model):
+    """A named group of tags, kept by Claude and the user (roadmap step 20).
+
+    `slot` picks the theme's colour. It's chosen once, as the lowest free slot, so a
+    theme's colour never changes when other themes come and go. A theme left with no tags
+    is deleted by the service that emptied it.
+    """
+
+    SLOTS = 12  # == schemas.MAX_THEMES; the colour palette has this many hues
+
+    name = models.CharField(max_length=40)
+    slot = models.PositiveSmallIntegerField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["slot"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="theme_name_unique_ci"),
+            models.CheckConstraint(condition=models.Q(slot__lt=12), name="theme_slot_in_range"),
+            models.CheckConstraint(
+                condition=models.Q(name__regex=r"\S"), name="theme_name_not_blank"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Tag(models.Model):
     """A tag name. Normalization (see `schemas.tags.normalize_tag`) happens in the schemas
     package before writes; the constraints here are only a backstop."""
 
     name = models.CharField(max_length=50, unique=True)
+    # Step 20: the tag's theme, or none. `loose` means "no theme on purpose": the tag
+    # names a kind of note (journal, todo), so Claude isn't asked to theme it.
+    theme = models.ForeignKey(
+        Theme, null=True, blank=True, on_delete=models.SET_NULL, related_name="tags"
+    )
+    loose = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["name"]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(loose=False) | models.Q(theme__isnull=True),
+                name="tag_loose_has_no_theme",
+            ),
             models.CheckConstraint(
                 condition=models.Q(name=Lower("name")),
                 name="tag_name_lowercase",
@@ -93,6 +131,12 @@ class Filament(models.Model):
     def soft_delete(self) -> None:
         self.deleted_at = timezone.now()
         self.save(update_fields=["deleted_at"])
+
+    @property
+    def unthemed_tags(self) -> list[str]:
+        """Tags with no theme that aren't loose (step 20). Reads `self.tags.all()`, so a
+        `prefetch_related("tags")` covers it."""
+        return [tag.name for tag in self.tags.all() if tag.theme_id is None and not tag.loose]
 
     @property
     def original_filename(self) -> str | None:

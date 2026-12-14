@@ -1,0 +1,62 @@
+{% comment %}
+  The graph and the theme list; what an HTMX edit swaps back (#graph-section).
+  The list is the drawing's text alternative (aria-describedby), so it's always there.
+{% endcomment %}
+<div id="graph-section" class="mt-6 flex flex-col gap-8 lg:flex-row lg:items-start">
+  {% if not has_tags %}
+    <p class="text-neutral-600">No tags yet. Tags appear here as notes are saved.</p>
+  {% else %}
+  <div class="hidden min-w-0 flex-1 md:block">
+    <svg class="graph-canvas" viewBox="0 0 {{ graph.width }} {{ graph.height }}" role="group" aria-label="Tag graph" aria-describedby="theme-list" data-graph>
+      <g>
+        {% for e in graph.edges %}<line class="graph-edge{% if e.loose %} graph-loose{% endif %}" data-a="{{ e.a }}" data-b="{{ e.b }}" x1="{{ e.x1 }}" y1="{{ e.y1 }}" x2="{{ e.x2 }}" y2="{{ e.y2 }}" stroke-width="{{ e.width }}"/>
+        {% endfor %}
+      </g>
+      {% for n in graph.nodes %}<g class="graph-node{% if n.slot is not None %} slot-{{ n.slot }}{% endif %}{% if n.loose %} graph-loose{% endif %}" data-tag="{{ n.name }}" data-neighbours="{{ n.neighbours }}">
+        <a href="{{ n.url }}" aria-label="{{ n.aria }}"><circle cx="{{ n.x }}" cy="{{ n.y }}" r="{{ n.r }}"/><text x="{{ n.label_x }}" y="{{ n.y }}" dominant-baseline="central" aria-hidden="true">{{ n.name }}</text></a>
+      </g>
+      {% endfor %}
+      {# Theme names last, so they're drawn above the nodes (the halo keeps them readable). #}
+      {% for t in graph.themes %}<text class="graph-theme-label slot-{{ t.slot }}" x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" aria-hidden="true">{{ t.name }}</text>
+      {% endfor %}
+    </svg>
+  </div>
+  <div id="theme-list" class="w-full shrink-0 lg:w-80">
+    <h2 class="sr-only">Themes</h2>
+    {% for theme in themes %}
+      <section class="slot-{{ theme.slot }} mb-6" aria-labelledby="theme-{{ theme.slot }}">
+        <h3 class="flex items-center gap-2 font-mono text-base font-semibold text-neutral-800">
+          <span class="theme-swatch" aria-hidden="true"></span><span id="theme-{{ theme.slot }}">{{ theme.name }}</span>
+        </h3>
+        <details class="mt-1"{% if theme.error %} open{% endif %}>
+          <summary class="disclosure">Rename</summary>
+          <form method="post" action="{% url 'graph-themes' %}" hx-post="{% url 'graph-themes' %}" hx-target="#graph-section" hx-swap="outerHTML" class="mt-2 flex flex-wrap items-start gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="theme" value="{{ theme.name }}">
+            <label for="rename-{{ theme.slot }}" class="sr-only">New name for {{ theme.name }}</label>
+            <input id="rename-{{ theme.slot }}" name="new_name" maxlength="40" required value="{{ theme.typed.new_name|default:theme.name }}"
+                   aria-describedby="rename-{{ theme.slot }}-error"{% if theme.error %} aria-invalid="true"{% endif %}
+                   class="input min-w-0 flex-1 text-base md:text-sm">
+            <button type="submit" class="btn btn-secondary">Rename</button>
+            <p id="rename-{{ theme.slot }}-error" class="field-error w-full" role="alert">{{ theme.error }}</p>
+          </form>
+        </details>
+        {% include "ui/partials/graph_tag_list.html" with tags=theme.tags %}
+      </section>
+    {% endfor %}
+    {% if unthemed %}
+      <section class="mb-6" aria-labelledby="theme-unthemed">
+        <h3 id="theme-unthemed" class="flex items-center gap-2 font-mono text-base font-semibold text-neutral-800"><span class="theme-swatch" aria-hidden="true"></span>No theme yet</h3>
+        {% include "ui/partials/graph_tag_list.html" with tags=unthemed %}
+      </section>
+    {% endif %}
+    {% if loose %}
+      <section class="mb-6" aria-labelledby="theme-loose">
+        <h3 id="theme-loose" class="flex items-center gap-2 font-mono text-base font-semibold text-neutral-800"><span class="theme-swatch opacity-45" aria-hidden="true"></span>Loose</h3>
+        <p class="mt-1 text-sm text-neutral-600">Kinds of note rather than topics; drawn faded.</p>
+        {% include "ui/partials/graph_tag_list.html" with tags=loose %}
+      </section>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

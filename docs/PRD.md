@@ -28,7 +28,7 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
 - No multi-user accounts, sharing, or publishing
 - No Siri capture, ever
 - No native iOS app in v2
-- No embeddings, vector search, or automatic linking between notes — Claude's tags and keyword search cover retrieval
+- No embeddings, vector search, or automatic linking between notes — Claude's tags and keyword search cover retrieval. The tag graph (step 20) only draws tags two notes already share; nothing links one note to another
 - No in-house transcription or AI processing — Claude does this before calling the tools
 - No Celery, Redis, or S3
 - No image or audio attachments, and no OCR: only text documents (Markdown and PDF) can be uploaded, as notes (step 19)
@@ -50,9 +50,12 @@ Filaments v1 planned a custom iOS app and an in-house AI pipeline. In v2, Claude
   - `delete_filament(id)` — soft delete
   - `list_tags()` — all tags with usage counts
   - `merge_tags(from_tag, into_tag)` — move every note from one tag to another, after the user confirms
+  - `set_tag_theme(tags, theme?)` — put tags in a theme, or mark them loose; Claude does this without asking for new tags (step 20)
+  - `rename_theme(theme, new_name)` — after the user confirms (step 20)
   - `get_writing_guide()`, `update_writing_guide(text, version)` — the writing guide
   - `list_dictations(limit?, offset?)` — recent dictations beside their notes, for a voice check
 - **Document upload** (step 19): on the web, upload a short Markdown or PDF file (≤5 MB, PDFs ≤10 pages). It becomes a note: the body is its text (front matter removed; PDF text extracted, no AI), the title and tags are filled in from front matter and checked by the user, and at least one tag is required. The original file is kept, read-only, and downloads from the note. Search, tags and the MCP tools treat it like any other note; `get_filament` says which file it came from
+- **Themes and the tag graph** (step 20): Claude groups tags into named themes (each tag in one theme, or *loose* when it names a kind of note such as `journal`). A save that adds a tag with no theme says so, and Claude themes it without asking; renaming themes and moving themed tags happen only after the user confirms. The web UI draws the tags as a graph at `/graph`, coloured and labelled by theme
 - **Web UI:** see `frontend-planning-doc.md`
 - **Backups:** automated nightly `pg_dump` to a location off the laptop
 

@@ -179,6 +179,8 @@ class FilamentOut(BaseModel):
     source: Literal["claude", "web", "upload"]
     # The uploaded file's name for a filament made by an upload; None otherwise.
     original_filename: str | None = None
+    # Step 20: this note's tags that have no theme and aren't loose, for Claude to theme.
+    unthemed_tags: Annotated[list[str], AfterValidator(sorted)] = []
     created_at: dt.datetime
     updated_at: dt.datetime
 

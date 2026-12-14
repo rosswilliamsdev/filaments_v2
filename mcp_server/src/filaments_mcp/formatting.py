@@ -46,8 +46,17 @@ def _id(filament: Mapping[str, Any]) -> str:
     return f"[id {filament['id']}]"
 
 
+def _unthemed(filament: Mapping[str, Any]) -> str:
+    """'No theme yet: ocean. ' when the note has tags with no theme (step 20), else ''."""
+    tags = filament.get("unthemed_tags") or []
+    return f"No theme yet: {join_words(tags)}. " if tags else ""
+
+
 def saved(filament: Mapping[str, Any]) -> str:
-    return f'Saved "{filament["title"]}" {_with_tags(filament["tags"])}. {_id(filament)}'
+    return (
+        f'Saved "{filament["title"]}" {_with_tags(filament["tags"])}. '
+        f"{_unthemed(filament)}{_id(filament)}"
+    )
 
 
 def updated(filament: Mapping[str, Any], changed: Iterable[str]) -> str:
@@ -59,7 +68,9 @@ def updated(filament: Mapping[str, Any], changed: Iterable[str]) -> str:
     if "tags" in changed:
         tags = filament["tags"]
         parts.append(f"tags are now {join_words(tags)}" if tags else "tags cleared")
-    return f'Updated "{filament["title"]}": {"; ".join(parts)}. {_id(filament)}'
+    return (
+        f'Updated "{filament["title"]}": {"; ".join(parts)}. {_unthemed(filament)}{_id(filament)}'
+    )
 
 
 def deleted(filament: Mapping[str, Any]) -> str:
@@ -138,10 +149,42 @@ def merged(result: Mapping[str, Any]) -> str:
     )
 
 
+def _counted(tags: Iterable[Mapping[str, Any]]) -> str:
+    return ", ".join(f"{tag['name']} ({tag['count']})" for tag in tags)
+
+
 def tag_counts(tags: Sequence[Mapping[str, Any]]) -> str:
+    """One line per theme ("Night: dreams (5), ocean (1)"), themes in the order of their
+    most-used tag; then the tags with no theme, then the loose ones. `tags` comes most used
+    first, so each line keeps that order."""
     if not tags:
         return "No tags yet."
-    return ", ".join(f"{tag['name']} ({tag['count']})" for tag in tags)
+    themes: dict[str, list[Mapping[str, Any]]] = {}
+    unthemed, loose = [], []
+    for tag in tags:
+        if tag.get("theme"):
+            themes.setdefault(tag["theme"], []).append(tag)
+        elif tag.get("loose"):
+            loose.append(tag)
+        else:
+            unthemed.append(tag)
+    lines = [f"{name}: {_counted(members)}" for name, members in themes.items()]
+    if unthemed:
+        lines.append(f"No theme yet: {_counted(unthemed)}")
+    if loose:
+        lines.append(f"Loose: {_counted(loose)}")
+    return "\n".join(lines)
+
+
+def theme_set(result: Mapping[str, Any]) -> str:
+    tags = join_words(result["tags"])
+    if result["theme"] is None:
+        return f"Marked {tags} as loose."
+    return f"Put {tags} in {result['theme']}."
+
+
+def theme_renamed(result: Mapping[str, Any]) -> str:
+    return f"Renamed {result['old_name']} to {result['new_name']}."
 
 
 def validation_message(errors: Iterable[Mapping[str, Any]]) -> str:

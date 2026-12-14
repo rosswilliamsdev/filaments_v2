@@ -12,6 +12,7 @@ from api.filaments import router as filaments_router
 from api.guide import router as guide_router
 from api.health import router as health_router
 from api.tags import router as tags_router
+from api.themes import router as themes_router
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ api = NinjaAPI(
 api.add_router("/health", health_router)
 api.add_router("/filaments", filaments_router)
 api.add_router("/tags", tags_router)
+api.add_router("/themes", themes_router)
 api.add_router("/guide", guide_router)
 api.add_router("/dictations", dictations_router)
 

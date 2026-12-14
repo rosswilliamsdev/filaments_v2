@@ -1,0 +1,33 @@
+{# One theme's tags: each links to the feed; "Move" opens a small form to change its theme. #}
+<ul class="mt-2 space-y-1">
+  {% for tag in tags %}
+    <li>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ tag.url }}" class="tag tag-hit">{{ tag.name }}</a>
+        <span class="text-sm text-neutral-500">{{ tag.count }}</span>
+        <details class="ml-auto"{% if tag.error %} open{% endif %}>
+          <summary class="disclosure">Move<span class="sr-only"> {{ tag.name }}</span></summary>
+          <form method="post" action="{% url 'graph-tags' %}" hx-post="{% url 'graph-tags' %}" hx-target="#graph-section" hx-swap="outerHTML" class="mt-2 flex flex-col gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="tag" value="{{ tag.name }}">
+            {% with chosen=tag.typed.target|default:tag.current %}
+            <label class="text-sm text-neutral-700">Theme for {{ tag.name }}
+              <select name="target" class="input mt-1 text-base md:text-sm" aria-describedby="move-{{ tag.name }}-error"{% if tag.error %} aria-invalid="true"{% endif %}>
+                {% for choice in theme_choices %}<option value="{{ choice.value }}"{% if choice.value == chosen %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}
+                <option value="{{ NEW_THEME }}"{% if chosen == NEW_THEME %} selected{% endif %}>New theme…</option>
+                <option value="{{ NO_THEME }}"{% if chosen == NO_THEME %} selected{% endif %}>No theme</option>
+                <option value="{{ LOOSE }}"{% if chosen == LOOSE %} selected{% endif %}>Loose (a kind of note)</option>
+              </select>
+            </label>
+            <label class="text-sm text-neutral-700">New theme name <span class="text-neutral-500">(for “New theme…”)</span>
+              <input name="new_theme" maxlength="40" value="{{ tag.typed.new_theme|default:'' }}" class="input mt-1 text-base md:text-sm">
+            </label>
+            {% endwith %}
+            <button type="submit" class="btn btn-secondary self-start">Move</button>
+            <p id="move-{{ tag.name }}-error" class="field-error" role="alert">{{ tag.error }}</p>
+          </form>
+        </details>
+      </div>
+    </li>
+  {% endfor %}
+</ul>

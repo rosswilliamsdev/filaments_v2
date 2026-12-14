@@ -12,14 +12,14 @@ A private web UI for Filaments v2, used by one person (Ross). Filaments are capt
 - **Rendering:** Django templates (server-rendered), with HTMX for partial swaps
 - **Styling:** Tailwind CSS v4 via the standalone CLI (no Node install), run by `django-tailwind-cli`
 - **Components:** Django `{% include %}` partials; each HTMX swap target is its own partial
-- **JS:** HTMX only; no frontend framework
+- **JS:** HTMX only; no frontend framework (small hand-written scripts where HTMX can't do it: `editor.js`, `pane.js`, `guide.js`, `graph.js`)
 - **Markdown:** rendered server-side
 - **Deployment:** served by Django from the home laptop (Docker Compose)
 
 ## Aesthetic Direction
 The Filaments v1 design system carries over unchanged:
 - **Palette:** warm neutrals
-- **Mode:** light only
+- **Mode:** light only, except the `/graph` canvas (step 20)
 - **Typography:** Lora (headings/reading), Inter (UI), JetBrains Mono (code/metadata)
 - **Shape:** 8px radius
 - **Motion:** 150ms, minimal
@@ -45,6 +45,7 @@ Design tokens are defined in the Tailwind config so the whole UI draws from one 
 7. Fields in the detail pane are **editable in place** and **auto-save** (see Forms & Validation).
 8. Below the body, a closed **"What I said"** section lists the user's original dictations for the filament, oldest first with their dates: plain text, read-only, even while editing (step 17).
 9. The header links to the **writing guide** at `/guide`: the guide rendered from Markdown, with Edit → one text field, Save and Cancel. A plain form, no auto-save (it's edited rarely and on purpose). A save based on an older version (Claude changed it meanwhile) keeps the text on screen with "The guide was changed elsewhere. Copy your text, then reload." (step 17).
+10. The header's first link is **Graph** (`/graph`, step 20): tags drawn on a dark canvas as nodes sized by use, joined when they share a note, coloured and labelled by theme; loose tags faded. Laid out on the server (networkx), so it needs no JavaScript; `graph.js` fades everything but a tag's neighbours on hover and focus. Clicking a tag opens the feed filtered by it. Beside it, the theme list (the text alternative) renames themes and moves tags with small forms. Below 768px only the list is shown.
 
 ### Edge States
 - **Empty feed:** a short prompt to dictate a first filament to Claude.
@@ -87,6 +88,8 @@ _Settled for step 15 (2026-11-30):_
 _Settled for step 16 (2026-11-30): the single-column breakpoint is 768px (Tailwind `md`)._
 
 _Settled for step 19 (2026-12-12): **Upload** (`/upload`, linked from the header) is a plain multipart form, working without JavaScript: file, title, tags (at least one, comma-separated). Picking a file posts it once with HTMX (`step=read`) to fill in the title and tags from Markdown front matter or a leading heading (nothing saved; fields already typed in are kept); submitting sends the file again and opens the new note. Refusals come back beside their field (422) with the title and tags kept and "Choose the file again." The detail pane shows "Original file: name (size)", always a download (`/filaments/<id>/original`)._
+
+_Settled for step 20 (`tag-themes-graph`, 2026-12-13): `/graph` draws tags on a **dark canvas**, the one exception to the light-only design system (header and theme list stay light). **Loose** tags (e.g. `journal`) are drawn faded but still connected. On **phones** (below 768px) the page shows only the theme list, not the drawing. The layout is computed on the server with **networkx** (seeded `spring_layout`, which needs numpy)._
 
 No deferred decisions remain open.
 

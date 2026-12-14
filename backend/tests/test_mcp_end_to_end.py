@@ -46,12 +46,40 @@ async def test_create_find_edit_delete_through_mcp(live_server, api_token):
         updated = await call(client, "update_filament", id=note_id, tags=["art"])
         assert updated.startswith('Updated "Album cover ideas": tags are now art.')
 
-        assert await call(client, "list_tags") == "art (1)"
+        assert await call(client, "list_tags") == "No theme yet: art (1)"
 
         assert await call(client, "delete_filament", id=note_id) == 'Deleted "Album cover ideas".'
 
         with pytest.raises(ToolError, match="No note with that id."):
             await client.call_tool("get_filament", {"id": note_id})
+
+
+@pytest.mark.anyio
+async def test_new_tag_is_themed_through_mcp(live_server, api_token):
+    """Step 20: a save names its unthemed tag; set_tag_theme fixes it; list_tags shows it."""
+    server = create_server(Config(api_url=f"{live_server.url}/api", api_token=api_token))
+
+    async with Client(server) as client:
+        saved = await call(
+            client, "create_filament", title="Sea dream", body="Deep water", tags=["ocean"]
+        )
+        assert "No theme yet: ocean." in saved
+
+        assert await call(client, "set_tag_theme", tags=["ocean"], theme="Night") == (
+            "Put ocean in Night."
+        )
+        again = await call(
+            client, "create_filament", title="Log", body="Swam", tags=["ocean", "journal"]
+        )
+        assert "No theme yet: journal." in again  # ocean is themed now
+        assert await call(client, "set_tag_theme", tags=["journal"]) == "Marked journal as loose."
+
+        assert await call(client, "list_tags") == "Night: ocean (2)\nLoose: journal (1)"
+        assert await call(client, "rename_theme", theme="night", new_name="The Deep") == (
+            "Renamed Night to The Deep."
+        )
+        with pytest.raises(ToolError, match="There's no tag oceans"):
+            await client.call_tool("set_tag_theme", {"tags": ["oceans"], "theme": "Night"})
 
 
 @pytest.mark.anyio

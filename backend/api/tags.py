@@ -1,4 +1,4 @@
-"""/api/tags: tags in use with their counts, and merging one tag into another."""
+"""/api/tags: tags in use with their counts and themes, and merging one tag into another."""
 
 from ninja import Router
 from ninja.errors import HttpError
