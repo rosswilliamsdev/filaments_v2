@@ -13,7 +13,8 @@
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/editor.js' %}" defer></script>
   <script src="{% static 'js/pane.js' %}" defer></script>
-  <script src="{% static 'js/graph.js' %}" defer></script>
+  {# Not deferred: it marks <html> before the first paint so a graph can be hidden until its entrance animation starts (step 22). #}
+  <script src="{% static 'js/graph.js' %}"></script>
 </head>
 <body class="{% block body_class %}min-h-dvh{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block header %}{% endblock %}

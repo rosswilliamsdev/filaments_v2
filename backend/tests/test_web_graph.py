@@ -232,3 +232,52 @@ def test_a_theme_named_like_a_choice_is_still_a_theme(web, themed):
 @pytest.mark.parametrize("url", ["/graph/themes", "/graph/tags"])
 def test_signed_out_edit_gets_401_with_htmx(url):
     assert Client().post(url, {}, headers=HTMX).status_code == 401
+
+
+# --- The entrance animation (graph-entrance-animation, step 22) ----------------------
+# The motion itself runs in the browser (checked by hand, docs/roadmap.md step 22); these
+# check what the server controls: the script can hide the graph before the first paint,
+# and without JavaScript nothing is hidden.
+
+GRAPH_SCRIPT = re.compile(r"<script[^>]*js/graph\.js[^>]*>")
+
+
+@pytest.mark.parametrize("url", ["/graph", "/"])
+def test_graph_script_runs_before_first_paint(web, themed, url):
+    tags = GRAPH_SCRIPT.findall(web.get(url).text)
+    assert len(tags) == 1
+    assert "defer" not in tags[0] and "async" not in tags[0]
+
+
+@pytest.mark.parametrize("url", ["/graph", "/"])
+def test_graph_not_hidden_without_javascript(web, themed, url):
+    html = web.get(url).text
+    assert "data-graph" in html
+    # The gate attributes are only ever set by graph.js.
+    assert "data-graph-ready" not in html and "data-graph-motion" not in html
+
+
+def test_css_gate_needs_the_script():
+    from tests.test_web_mobile import SOURCE_CSS
+
+    css = re.sub(r"/\*.*?\*/", "", SOURCE_CSS.read_text(encoding="utf-8"), flags=re.S)
+    hiding = re.findall(r"([^{}]*)\{\s*visibility:\s*hidden", css)
+    graph_rules = [selector.strip() for selector in hiding if "data-graph" in selector]
+    assert graph_rules == ["[data-graph-motion] [data-graph]:not([data-graph-ready])"]
+
+
+def test_ripple_style_beats_the_dot_style():
+    # The ripple <circle> sits in the node's <g>: its ring style must outrank
+    # `.graph-node circle` (the dot's fill), or each ripple is drawn as a filled disc.
+    from tests.test_web_mobile import SOURCE_CSS
+
+    css = re.sub(r"/\*.*?\*/", "", SOURCE_CSS.read_text(encoding="utf-8"), flags=re.S)
+
+    def specificity(selector: str) -> tuple[int, int]:
+        classes = len(re.findall(r"[.:\[]", selector))
+        types = len(re.findall(r"(?:^|[\s>+~])[a-z]+", selector))
+        return classes, types
+
+    rules = {s.strip(): body for s, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)}
+    ripple = next(s for s, body in rules.items() if "graph-ripple" in s and "fill: none" in body)
+    assert specificity(ripple) > specificity(".graph-node circle")

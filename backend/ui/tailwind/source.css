@@ -394,6 +394,24 @@
   .graph-edge {
     transition: opacity var(--duration-default) var(--ease-default);
   }
+  /* graph.js entrance animation (step 22). The script sets data-graph-motion on <html>
+     before the first paint, and data-graph-ready on a graph once its animations hold
+     their start state; without JS neither is set, so nothing is ever hidden. */
+  [data-graph-motion] [data-graph]:not([data-graph-ready]) {
+    visibility: hidden;
+  }
+  .graph-node circle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* Two classes, so it beats `.graph-node circle` (a fill in the dot's colour). */
+  .graph-node .graph-ripple {
+    fill: none;
+    stroke: var(--slot-colour, var(--color-theme-none));
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
   .slot-0 { --slot-colour: var(--color-theme-0); }
   .slot-1 { --slot-colour: var(--color-theme-1); }
   .slot-2 { --slot-colour: var(--color-theme-2); }

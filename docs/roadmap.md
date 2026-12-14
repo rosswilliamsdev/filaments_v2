@@ -231,6 +231,11 @@ Decided by the user on 2026-12-13 (option B), replacing step 20's confirm-first 
 - **Tidy after every save:** after each `create_filament`/`update_filament`, Claude themes new tags and may move themed or loose tags, start themes and rename themes, without asking and without mentioning themes. "Tidy my themes" still works: Claude does it, then says what changed. `rename_theme` is non-destructive (no confirmation prompt). `merge_tags` still needs a yes. Web edits aren't tidied (no server-side LLM); Claude catches up on its next save
 - **Home graph:** with no filament open, the detail pane shows the tag graph (same drawing as `/graph`, "Themes" link to it) instead of "Select a filament to read it." Desktop only; no new path, no edge change
 
+### 22. The graph draws itself in (`graph-entrance-animation`)
+Decided by the user on 2026-12-13, as the one exception to the motion rules.
+- **Entrance animation** each time the tag graph appears (full load of `/graph` or `/`, every swap into the home pane; not after a theme edit on `/graph`): dots flicker and scale in theme by theme with a ripple, then edges draw from the earlier dot to the later one; about 5s; any click, wheel or key finishes it. Reduced motion: a 300ms fade. No JS: drawn at once
+- `graph.js` loads without `defer` so it can hide the graph before the first paint; no server or edge change
+
 ---
 
 ## Future (not scheduled)
@@ -280,4 +285,6 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [x] **Step 21, capture** (done 2026-12-13): dictate a note. You hear only "Saved …"; Claude may call theme tools afterwards without asking, and `/graph` shows the result
 - [x] **Step 21, desktop** (done 2026-12-13): sign in and the home pane shows the graph; open and close a filament (the graph comes back, neighbours highlight on hover); delete one (the graph comes back); click a node (the feed filters, the graph stays)
 - [x] **Step 21, phone** (done 2026-12-13): `/` at 375px is unchanged: the feed only, no sideways scroll
+- [ ] **Step 22, deploy**: `docker compose --profile public up -d --build` (no edge change)
+- [ ] **Step 22, desktop**: load `/graph` (dots theme by theme with ripples, then edges; ends on the usual graph, no flash first); open and close a filament on `/` (plays again); rename a theme on `/graph` (no replay); click or press a key mid-animation (finishes at once; a click on a node opens it); hover during it (neighbours highlight); turn on reduced motion in the OS (300ms fade only)
 - [x] **Step 19, Claude** (done 2026-12-13): ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"

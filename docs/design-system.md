@@ -164,6 +164,8 @@ Desktop-first design, after Day One's desktop app:
 
 Minimal. Transitions only: no entrance animations, no bouncing.
 
+**One exception: the tag graph draws itself in** (step 22, decided by the user on 2026-12-13). Each time the graph appears (`/graph`, or swapped into the home page's empty pane), its dots flicker and scale in theme by theme with a slight overshoot and a ripple ring, then its edges draw between them: about 5 seconds, run by `ui/static/js/graph.js` with the Web Animations API (timings in `openspec/specs/tag-graph`). Any click, wheel or key press finishes it at once. With `prefers-reduced-motion` the whole graph only fades in over 300ms. A theme edit on `/graph` redraws without animating. Nothing else in the UI animates on entry.
+
 | Token | Value | Usage |
 |---|---|---|
 | `duration-fast` | 100ms | Hover states, toggles |
