@@ -85,11 +85,13 @@
 - [x] 7b.3 The Move form sends existing themes as `theme:<name>`, so a theme named like a choice (`__loose__`) still works. Verify: web test.
 - [x] 7b.4 The graph's edge query lost a redundant third join of the tag links. Verify: the join-count test (fails with the old filter).
 
-## 8. Checks by hand (add to the roadmap)
+## 8. Checks by hand (added to the roadmap)
 
-- [ ] 8.1 Deploy: `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge`. Curl the edge: `/graph` → 302 to login; `/graph/x` → 404; `/api/themes/assign`, `/api/`, `/admin/`, `/o/introspect/` → 404.
-- [ ] 8.2 Connector: reconnect in the Claude app so it sees twelve tools.
-- [ ] 8.3 First tidy: ask Claude to "tidy my themes". It proposes themes and loose tags for the existing tags, and sets them only after your yes. `/graph` then shows coloured, named clusters.
-- [ ] 8.4 Capture: dictate a note that needs a new tag. The reply you hear is only "Saved …", and the new tag shows in a theme on `/graph`.
-- [ ] 8.5 Desktop: hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout).
-- [ ] 8.6 Phone and screen reader: `/graph` at 375px shows only the theme list, with no sideways scroll and tappable tags and forms. VoiceOver or NVDA reads the theme list and the node names.
+Tracked in `docs/roadmap.md` → "Waiting on you: checks by hand" (Step 20 items), where they're ticked off; checked here once listed there.
+
+- [x] 8.1 Deploy: `docker compose --profile public up -d --build`, then `docker compose --profile public restart edge`. Curl the edge: `/graph` → 302 to login; `/graph/x` → 404; `/api/themes/assign`, `/api/`, `/admin/`, `/o/introspect/` → 404.
+- [x] 8.2 Connector: reconnect in the Claude app so it sees twelve tools.
+- [x] 8.3 First tidy: ask Claude to "tidy my themes". It proposes themes and loose tags for the existing tags, and sets them only after your yes. `/graph` then shows coloured, named clusters.
+- [x] 8.4 Capture: dictate a note that needs a new tag. The reply you hear is only "Saved …", and the new tag shows in a theme on `/graph`.
+- [x] 8.5 Desktop: hover and tab across nodes (neighbours highlight); click a tag (the feed filters); rename a theme and move a tag from the list; reload (same layout).
+- [x] 8.6 Phone and screen reader: `/graph` at 375px shows only the theme list, with no sideways scroll and tappable tags and forms. VoiceOver or NVDA reads the theme list and the node names.

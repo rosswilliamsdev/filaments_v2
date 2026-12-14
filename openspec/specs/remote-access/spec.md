@@ -7,7 +7,7 @@ How Filaments is reachable from the internet: a Cloudflare Tunnel to a Caddy edg
 The `edge` service SHALL be the only service the tunnel reaches. It SHALL forward:
 - `/mcp` and `/.well-known/oauth-protected-resource` (and paths under it) to the MCP server;
 - `/.well-known/oauth-authorization-server`, `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, `/accounts/login/`, `/accounts/logout/` and `/accounts/signed-in/` to Django;
-- the web UI's home page `/`, its filament pages under `/filaments/` (including each filament's edit, delete and original-file paths), its upload page `/upload`, its writing guide page `/guide`, and its own static files under `/static/css/`, `/static/fonts/`, `/static/vendor/` and `/static/js/` to Django.
+- the web UI's home page `/`, its filament pages under `/filaments/` (including each filament's edit, delete and original-file paths), its upload page `/upload`, its writing guide page `/guide`, its graph page `/graph` with its two form paths `/graph/themes` and `/graph/tags`, and its own static files under `/static/css/`, `/static/fonts/`, `/static/vendor/` and `/static/js/` to Django.
 
 It SHALL refuse a request body over 20 MB on `/upload` with 413, without contacting Django. It SHALL answer every other path with 404 without contacting any backend. The allowlist SHALL be kept in version control.
 
@@ -47,6 +47,14 @@ It SHALL refuse a request body over 20 MB on `/upload` with 413, without contact
 - **WHEN** a signed-out browser opens `/upload` through the edge
 - **THEN** it is redirected to `/accounts/login/` with `/upload` as `next`
 
+#### Scenario: Graph page reachable behind login
+- **WHEN** a signed-out browser opens `/graph` through the edge
+- **THEN** it is redirected to `/accounts/login/` with `/graph` as `next`
+
+#### Scenario: Theme API unreachable
+- **WHEN** a request for `/api/themes/assign` or `/api/themes/rename` arrives through the edge
+- **THEN** the response is 404 and Django receives nothing
+
 #### Scenario: Original file behind login
 - **WHEN** a signed-out browser opens `/filaments/<id>/original` through the edge
 - **THEN** it is redirected to `/accounts/login/` and no file is sent
@@ -60,7 +68,7 @@ It SHALL refuse a request body over 20 MB on `/upload` with 413, without contact
 - **THEN** the response is 404
 
 #### Scenario: Only the guide and upload pages themselves are added
-- **WHEN** a request for `/guide/anything` or `/upload/anything` arrives through the edge
+- **WHEN** a request for `/guide/anything`, `/upload/anything` or `/graph/anything` arrives through the edge
 - **THEN** the response is 404
 
 #### Scenario: The editor script loads

@@ -28,7 +28,7 @@ Every web UI page SHALL require a signed-in Django session. A signed-out visitor
 
 ### Requirement: The shell layout
 The web UI's home page (`/`) SHALL show:
-- a header with the app title, an "Upload" link to `/upload`, a "Writing guide" link to `/guide` and a sign-out control;
+- a header with the app title, a "Graph" link to `/graph`, an "Upload" link to `/upload`, a "Writing guide" link to `/guide` and a sign-out control;
 - a feed pane with a search box above the feed;
 - a detail pane.
 
@@ -37,7 +37,7 @@ With no filament open, the detail pane SHALL show a placeholder asking the user 
 #### Scenario: Signed-in user opens the site
 - **WHEN** a signed-in user opens `/`
 - **THEN** the page shows:
-  - the header with "Filaments", an "Upload" link, a "Writing guide" link and a sign-out button;
+  - the header with "Filaments", a "Graph" link, an "Upload" link, a "Writing guide" link and a sign-out button;
   - the feed pane with the search box;
   - the detail pane placeholder.
 
