@@ -22,13 +22,13 @@ The Filaments v1 design system carries over unchanged:
 - **Mode:** light only, except the `/graph` canvas (step 20)
 - **Typography:** Lora (headings/reading), Inter (UI), JetBrains Mono (code/metadata)
 - **Shape:** 8px radius
-- **Motion:** 150ms, minimal (one exception: the tag graph's entrance animation, step 22; see `docs/design-system.md` → Motion)
+- **Motion:** 150ms, minimal (two exceptions, both on the tag graph: its entrance animation, step 22, and its idle drift, step 23; see `docs/design-system.md` → Motion)
 - **Primary reference:** Day One (desktop app layout and journal feel)
 
 Design tokens are defined in the Tailwind config so the whole UI draws from one source. The tokens and component styles are in `docs/design-system.md`.
 
 ## Interaction Philosophy
-- **Motion budget:** subtle polish only, at 150ms (fades on swaps, loading indicators). The tag graph's entrance animation (step 22, about 5s, skippable, a 300ms fade under reduced motion) is the one exception
+- **Motion budget:** subtle polish only, at 150ms (fades on swaps, loading indicators). The tag graph's entrance animation (step 22, about 5s, skippable, a 300ms fade under reduced motion) and its idle drift (step 23, 2–3px, none under reduced motion) are the only exceptions
 - **Input:** mouse-driven; no keyboard shortcut layer in scope
 - **HTMX hooks:** `.htmx-indicator` / `.htmx-request` for loading states; `.htmx-swapping` / `.htmx-added` for fades
 - **No** drag-and-drop or gesture patterns

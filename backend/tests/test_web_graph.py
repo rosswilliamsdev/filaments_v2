@@ -1,6 +1,7 @@
 """`/graph`: the tag graph, the theme list and its edits (tag-themes-graph, step 20)."""
 
 import re
+from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -281,3 +282,28 @@ def test_ripple_style_beats_the_dot_style():
     rules = {s.strip(): body for s, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)}
     ripple = next(s for s, body in rules.items() if "graph-ripple" in s and "fill: none" in body)
     assert specificity(ripple) > specificity(".graph-node circle")
+
+
+# --- Idle drift (step 23) ------------------------------------------------------------
+# The drift is all in graph.js; the server's part is to draw a still graph, so that
+# without JavaScript (or with reduced motion) nothing moves.
+
+GRAPH_JS = Path(__file__).resolve().parents[1] / "ui" / "static" / "js" / "graph.js"
+
+
+@pytest.mark.parametrize("url", ["/graph", "/"])
+def test_graph_drawn_still(web, themed, url):
+    html = web.get(url).text
+    nodes = re.findall(r'<g class="graph-node[^>]*>', html)
+    assert nodes
+    assert not any("transform" in node for node in nodes)
+
+
+def test_drift_respects_reduced_motion():
+    # A source check (no JS runner): the drift never starts, and stops on its next frame,
+    # when reduced motion is on. The behaviour itself is checked by hand (roadmap step 23).
+    script = GRAPH_JS.read_text(encoding="utf-8")
+    for fn in ("function startDrift(", "function driftStep("):
+        body = script[script.index(fn) :]
+        body = body[: body.index("\n  function ", 1)]
+        assert re.search(r"if \(reducedMotion\.matches\b", body), fn

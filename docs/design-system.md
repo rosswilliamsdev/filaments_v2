@@ -166,6 +166,8 @@ Minimal. Transitions only: no entrance animations, no bouncing.
 
 **One exception: the tag graph draws itself in** (step 22, decided by the user on 2026-12-13). Each time the graph appears (`/graph`, or swapped into the home page's empty pane), its dots flicker and scale in theme by theme with a slight overshoot and a ripple ring, then its edges draw between them: about 5 seconds, run by `ui/static/js/graph.js` with the Web Animations API (timings in `openspec/specs/tag-graph`). Any click, wheel or key press finishes it at once. With `prefers-reduced-motion` the whole graph only fades in over 300ms. A theme edit on `/graph` redraws without animating. Nothing else in the UI animates on entry.
 
+**Second exception: the tag graph drifts** (step 23, decided by the user on 2026-12-13). Once the entrance has ended or been skipped, every dot floats very slightly around its place (at most 3 SVG units, 2–3px, each on its own 8–12s loop), its label moving with it and its edges staying attached. It eases in over 2s, pauses with the tab hidden, and never runs with `prefers-reduced-motion`. Nothing else in the UI moves on its own.
+
 | Token | Value | Usage |
 |---|---|---|
 | `duration-fast` | 100ms | Hover states, toggles |

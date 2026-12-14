@@ -5,6 +5,8 @@
 // 2. The entrance animation (step 22): each time a graph appears, its dots flicker and
 //    scale in theme by theme, then its edges draw between them. Any click, wheel or key
 //    press finishes it. Reduced motion gets a 300ms fade of the whole graph instead.
+// 3. The idle drift (step 23): after the entrance, every dot floats very slightly on its
+//    own slow loop, edges following. None under reduced motion.
 //
 // No framework; listeners sit on the document, so the graph can be swapped in by HTMX
 // without rebinding. Loaded without `defer`: it marks <html> before the first paint so CSS
@@ -231,6 +233,117 @@
     animateEdges(svg, starts);
   }
 
+  // --- Idle drift (step 23) -----------------------------------------------------------
+  // Once a graph has drawn itself in, every dot floats very slightly around the place the
+  // server gave it, each on its own slow loop; its label moves with it (both sit in the
+  // node <g>, which gets a translate) and edges are re-pointed at their moved ends. One
+  // requestAnimationFrame loop for every graph, so a hidden tab costs nothing.
+  // The clock of each graph only runs while it drifts: it stands still while a tag is
+  // highlighted (so a dot never slides out from under the pointer) and while the graph is
+  // off screen or hidden (display:none below 768px), when no frames are drawn for it.
+  const DRIFT = { amplitude: 3, minPeriodMs: 8000, maxPeriodMs: 12000, easeInMs: 2000, maxStepMs: 100 };
+  const drifting = new Map(); // svg -> { elapsed, visible, nodes, edges }
+  let driftFrame = 0;
+  let lastFrame = 0;
+
+  const kickDrift = () => {
+    if (!driftFrame) {
+      lastFrame = performance.now();
+      driftFrame = requestAnimationFrame(driftStep);
+    }
+  };
+  const onScreen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const state = drifting.get(entry.target);
+      if (state) state.visible = entry.isIntersecting;
+    }
+    kickDrift();
+  });
+
+  const randomPeriod = () => DRIFT.minPeriodMs + Math.random() * (DRIFT.maxPeriodMs - DRIFT.minPeriodMs);
+  const randomPhase = () => Math.random() * 2 * Math.PI;
+
+  function startDrift(svg) {
+    if (reducedMotion.matches || drifting.has(svg) || !svg.isConnected) return;
+    const nodes = new Map();
+    for (const node of svg.querySelectorAll(".graph-node")) {
+      nodes.set(node.dataset.tag, {
+        node,
+        px: randomPeriod(),
+        py: randomPeriod(),
+        fx: randomPhase(),
+        fy: randomPhase(),
+        dx: 0,
+        dy: 0,
+      });
+    }
+    const edges = [...svg.querySelectorAll(".graph-edge")].map((line) => ({
+      line,
+      a: nodes.get(line.dataset.a),
+      b: nodes.get(line.dataset.b),
+      base: ["x1", "y1", "x2", "y2"].map((attr) => Number(line.getAttribute(attr))),
+    }));
+    drifting.set(svg, { elapsed: 0, visible: false, nodes, edges });
+    onScreen.observe(svg); // its first report says whether it's visible, and kicks the loop
+  }
+
+  // Put a graph back exactly as the server drew it.
+  function resetDrift({ nodes, edges }) {
+    for (const { node } of nodes.values()) node.removeAttribute("transform");
+    for (const { line, base } of edges) {
+      ["x1", "y1", "x2", "y2"].forEach((attr, i) => line.setAttribute(attr, base[i]));
+    }
+  }
+
+  function driftStep(now) {
+    driftFrame = 0;
+    const step = Math.min(DRIFT.maxStepMs, Math.max(0, now - lastFrame));
+    lastFrame = now;
+    if (reducedMotion.matches) {
+      for (const [svg, state] of drifting) {
+        resetDrift(state);
+        onScreen.unobserve(svg);
+      }
+      drifting.clear();
+      return;
+    }
+    let moving = false;
+    for (const [svg, state] of drifting) {
+      if (!svg.isConnected) {
+        onScreen.unobserve(svg);
+        drifting.delete(svg);
+        continue;
+      }
+      if (!state.visible) continue;
+      moving = true;
+      if (svg.hasAttribute("data-highlighting")) continue; // hold still under the pointer
+      state.elapsed += step;
+      const t = state.elapsed;
+      const ramp = Math.min(1, Math.max(0, t / DRIFT.easeInMs));
+      const reach = DRIFT.amplitude * ramp * ramp * (3 - 2 * ramp); // smoothstep: no jump at start
+      for (const dot of state.nodes.values()) {
+        dot.dx = reach * Math.sin((2 * Math.PI * t) / dot.px + dot.fx);
+        dot.dy = reach * Math.sin((2 * Math.PI * t) / dot.py + dot.fy);
+        dot.node.setAttribute("transform", `translate(${dot.dx.toFixed(2)} ${dot.dy.toFixed(2)})`);
+      }
+      for (const { line, a, b, base } of state.edges) {
+        line.setAttribute("x1", (base[0] + (a ? a.dx : 0)).toFixed(2));
+        line.setAttribute("y1", (base[1] + (a ? a.dy : 0)).toFixed(2));
+        line.setAttribute("x2", (base[2] + (b ? b.dx : 0)).toFixed(2));
+        line.setAttribute("y2", (base[3] + (b ? b.dy : 0)).toFixed(2));
+      }
+    }
+    // Nothing visible: stop until the observer sees a graph again (it calls kickDrift).
+    if (moving) driftFrame = requestAnimationFrame(driftStep);
+  }
+
+  // Drift starts once the entrance has settled (played out or skipped), so the entrance
+  // measures every edge before anything moves. allSettled: a cancelled animation rejects.
+  function driftWhenSettled(svg) {
+    const entrance = [...running].filter((a) => a.graph === svg).map((a) => a.finished);
+    Promise.allSettled(entrance).then(() => startDrift(svg));
+  }
+
   // Show every graph not yet shown: animated, or (after a theme edit) at once. The ready
   // mark is set in the same task as the animations start, so nothing paints in between;
   // `finally` makes sure an error can never leave a graph hidden.
@@ -243,6 +356,11 @@
         for (const a of [...running].filter((a) => a.graph === svg)) a.finish();
       } finally {
         svg.setAttribute("data-graph-ready", "");
+      }
+      try {
+        driftWhenSettled(svg);
+      } catch (error) {
+        console.error(error);
       }
     }
   }
