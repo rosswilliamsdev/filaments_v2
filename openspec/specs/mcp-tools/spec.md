@@ -24,8 +24,8 @@ The server SHALL NOT access the database or import Django.
 - **WHEN** a client lists the server's tools
 - **THEN** it sees exactly the twelve tools above, marked as follows:
   - read-only: `search_filaments`, `get_filament`, `list_tags`, `get_writing_guide` and `list_dictations`;
-  - explicitly non-destructive, so they never need confirmation: `create_filament` and `set_tag_theme` (which is also idempotent);
-  - destructive: `update_filament`, `delete_filament`, `merge_tags`, `rename_theme` and `update_writing_guide`.
+  - explicitly non-destructive, so they never need confirmation: `create_filament`, `set_tag_theme` and `rename_theme` (the last two also idempotent);
+  - destructive: `update_filament`, `delete_filament`, `merge_tags` and `update_writing_guide`.
 
 #### Scenario: Token sent
 - **WHEN** any tool calls the API
@@ -183,4 +183,3 @@ Tool failures SHALL be raised as tool errors with plain-language messages and no
 #### Scenario: Misconfigured HTTP mode
 - **WHEN** `--http` starts without the introspection credentials or with an `http://` public URL
 - **THEN** it exits with an error naming the missing or invalid setting
-

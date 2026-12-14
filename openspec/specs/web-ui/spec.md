@@ -32,14 +32,14 @@ The web UI's home page (`/`) SHALL show:
 - a feed pane with a search box above the feed;
 - a detail pane.
 
-With no filament open, the detail pane SHALL show a placeholder asking the user to select a filament. From 768px wide the panes SHALL sit side by side. Below 768px the page SHALL be one column with the feed first. The header SHALL start with a "Skip to filaments" link that is visible when focused.
+With no filament open, the detail pane SHALL show the tag graph from 768px wide (openspec `tag-graph`, "The graph on the home page"), not a placeholder. From 768px wide the panes SHALL sit side by side. Below 768px the page SHALL be one column with the feed first. The header SHALL start with a "Skip to filaments" link that is visible when focused.
 
 #### Scenario: Signed-in user opens the site
 - **WHEN** a signed-in user opens `/`
 - **THEN** the page shows:
   - the header with "Filaments", a "Graph" link, an "Upload" link, a "Writing guide" link and a sign-out button;
   - the feed pane with the search box;
-  - the detail pane placeholder.
+  - the tag graph in the detail pane.
 
 #### Scenario: Phone width
 - **WHEN** the page is viewed at phone width with no filament open
@@ -266,7 +266,7 @@ Opening a filament SHALL push its URL, `/filaments/<id>`, followed by the feed's
 
 #### Scenario: Close
 - **WHEN** the web UI user closes the open filament at `/filaments/<id>?q=album`
-- **THEN** the URL becomes `/?q=album` and the detail pane shows the placeholder
+- **THEN** the URL becomes `/?q=album` and the detail pane shows the tag graph
 
 #### Scenario: Close after a new search
 - **WHEN** a filament is open at `/filaments/<id>?q=album`, the web UI user searches "shelf", then closes it
@@ -417,7 +417,7 @@ The detail pane SHALL have a "Delete" control that asks "Delete this filament?" 
 
 #### Scenario: Delete confirmed
 - **WHEN** the web UI user opens "Shelf brackets" at `/filaments/<id>?q=shelf`, presses Delete and confirms
-- **THEN** the filament is soft-deleted, the pane shows the placeholder, its card is gone, the feed says "Deleted “Shelf brackets”.", and the URL is `/?q=shelf`
+- **THEN** the filament is soft-deleted, the pane shows the tag graph, its card is gone, the feed says "Deleted “Shelf brackets”.", and the URL is `/?q=shelf`
 
 #### Scenario: Delete cancelled
 - **WHEN** they press Delete, then Cancel
@@ -485,4 +485,3 @@ Below 768px every button, text field and link control SHALL have a touch target 
 #### Scenario: Tag at phone width
 - **WHEN** a short tag such as `art` is shown on a card at 375px wide, next to `music`
 - **THEN** a tap up to 11px above or below `art` follows `art`, and a tap on `music` never does
-

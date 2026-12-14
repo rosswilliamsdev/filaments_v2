@@ -52,7 +52,7 @@
 - [x] 3b.2 Instructions: tidy from a current `list_tags` (call it again unless one came just before the save), so a theme renamed on the web isn't recreated. Verify: `test_instructions`.
 - [x] 3b.3 Instructions: at the 12-theme cap, use the closest existing theme silently. Verify: `test_instructions`.
 - [x] 3b.4 design.md: the risk of Claude undoing manual placements (moves as well as renames) is recorded as accepted under option B; `rename_theme`'s idempotent hint is justified by MCP's definition.
-- [ ] 3b.5 At archive: rewrite `openspec/specs/tag-themes/spec.md`'s Purpose ("renames or moves only after the user says yes"), which the delta can't change.
+- [x] 3b.5 At archive (done): rewrite `openspec/specs/tag-themes/spec.md`'s Purpose ("renames or moves only after the user says yes"), which the delta can't change.
 
 ## 4. Checks by hand (added to the roadmap)
 
