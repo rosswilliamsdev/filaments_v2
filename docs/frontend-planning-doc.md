@@ -28,7 +28,7 @@ The Filaments v1 design system carries over unchanged:
 Design tokens are defined in the Tailwind config so the whole UI draws from one source. The tokens and component styles are in `docs/design-system.md`.
 
 ## Interaction Philosophy
-- **Motion budget:** subtle polish only, at 150ms (fades on swaps, loading indicators). The tag graph's entrance animation (step 22, about 5s, skippable, a 300ms fade under reduced motion) and its idle drift (step 23, 2–3px, none under reduced motion) are the only exceptions
+- **Motion budget:** subtle polish only, at 150ms (fades on swaps, loading indicators). The tag graph's entrance animation (step 22, about 5s, skippable, a 300ms fade under reduced motion) and its idle drift (step 23, 1.5–2px, none under reduced motion) are the only exceptions
 - **Input:** mouse-driven; no keyboard shortcut layer in scope
 - **HTMX hooks:** `.htmx-indicator` / `.htmx-request` for loading states; `.htmx-swapping` / `.htmx-added` for fades
 - **No** drag-and-drop or gesture patterns

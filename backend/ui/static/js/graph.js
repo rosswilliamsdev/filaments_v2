@@ -242,7 +242,7 @@
   // The clock of each graph only runs while it drifts: it stands still while a tag is
   // highlighted (so a dot never slides out from under the pointer) and while the graph is
   // off screen or hidden (display:none below 768px), when no frames are drawn for it.
-  const DRIFT = { amplitude: 3, minPeriodMs: 8000, maxPeriodMs: 12000, easeInMs: 2000, maxStepMs: 100 };
+  const DRIFT = { amplitude: 2, minPeriodMs: 14000, maxPeriodMs: 20000, easeInMs: 2000, maxStepMs: 100 };
   const drifting = new Map(); // svg -> { elapsed, visible, nodes, edges }
   let driftFrame = 0;
   let lastFrame = 0;

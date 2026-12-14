@@ -238,7 +238,7 @@ Decided by the user on 2026-12-13, as the one exception to the motion rules.
 
 ### 23. The graph drifts (`graph-idle-drift`)
 Decided by the user on 2026-12-13, as a second exception to the motion rules.
-- **Idle drift** after the entrance ends or is skipped: every dot floats very slightly (at most 3 SVG units, its own 8–12s loop per axis), edges stay attached, labels stay still (moving text shimmers); eases in over 2s; one `requestAnimationFrame` loop in `graph.js`, paused with the tab hidden. Reduced motion: none. No JS: still
+- **Idle drift** after the entrance ends or is skipped: every dot floats very slightly (at most 2 SVG units, its own 14–20s loop per axis), edges stay attached, labels stay still (moving text shimmers); eases in over 2s; one `requestAnimationFrame` loop in `graph.js`, paused with the tab hidden. Reduced motion: none. No JS: still
 - **Softer canvas** (same step, after the user's first look): tag names rest at a dimmer `graph-text` and brighten to `graph-text-strong` when highlighted; edges fainter (0.22, 0.5 when highlighted); theme names at 0.85; loose tags fade only their dot and edges, their names in `theme-none`
 - No server, template or edge change
 
