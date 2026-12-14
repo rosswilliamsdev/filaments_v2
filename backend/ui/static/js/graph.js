@@ -6,7 +6,7 @@
 //    scale in theme by theme, then its edges draw between them. Any click, wheel or key
 //    press finishes it. Reduced motion gets a 300ms fade of the whole graph instead.
 // 3. The idle drift (step 23): after the entrance, every dot floats very slightly on its
-//    own slow loop, edges following. None under reduced motion.
+//    own slow loop, edges following; labels stay still. None under reduced motion.
 //
 // No framework; listeners sit on the document, so the graph can be swapped in by HTMX
 // without rebinding. Loaded without `defer`: it marks <html> before the first paint so CSS
@@ -235,8 +235,9 @@
 
   // --- Idle drift (step 23) -----------------------------------------------------------
   // Once a graph has drawn itself in, every dot floats very slightly around the place the
-  // server gave it, each on its own slow loop; its label moves with it (both sit in the
-  // node <g>, which gets a translate) and edges are re-pointed at their moved ends. One
+  // server gave it, each on its own slow loop (a translate on its <circle>), and edges are
+  // re-pointed at their moved ends. Labels stay still: moving text by fractions of a pixel
+  // makes it shimmer, so only the dots move. One
   // requestAnimationFrame loop for every graph, so a hidden tab costs nothing.
   // The clock of each graph only runs while it drifts: it stands still while a tag is
   // highlighted (so a dot never slides out from under the pointer) and while the graph is
@@ -268,7 +269,7 @@
     const nodes = new Map();
     for (const node of svg.querySelectorAll(".graph-node")) {
       nodes.set(node.dataset.tag, {
-        node,
+        circle: node.querySelector("circle"),
         px: randomPeriod(),
         py: randomPeriod(),
         fx: randomPhase(),
@@ -289,7 +290,7 @@
 
   // Put a graph back exactly as the server drew it.
   function resetDrift({ nodes, edges }) {
-    for (const { node } of nodes.values()) node.removeAttribute("transform");
+    for (const { circle } of nodes.values()) circle.removeAttribute("transform");
     for (const { line, base } of edges) {
       ["x1", "y1", "x2", "y2"].forEach((attr, i) => line.setAttribute(attr, base[i]));
     }
@@ -324,7 +325,7 @@
       for (const dot of state.nodes.values()) {
         dot.dx = reach * Math.sin((2 * Math.PI * t) / dot.px + dot.fx);
         dot.dy = reach * Math.sin((2 * Math.PI * t) / dot.py + dot.fy);
-        dot.node.setAttribute("transform", `translate(${dot.dx.toFixed(2)} ${dot.dy.toFixed(2)})`);
+        dot.circle.setAttribute("transform", `translate(${dot.dx.toFixed(2)} ${dot.dy.toFixed(2)})`);
       }
       for (const { line, a, b, base } of state.edges) {
         line.setAttribute("x1", (base[0] + (a ? a.dx : 0)).toFixed(2));

@@ -140,9 +140,10 @@
    Every colour here keeps label text at 4.5:1 or more on graph-bg (test_web_mobile). */
 @theme static {
   --color-graph-bg: #1c1917; /* neutral-900 */
-  --color-graph-text: #e7e5e4; /* tag labels */
+  --color-graph-text: #bdb8b4; /* tag labels, at rest: soft on the eye (step 23) */
+  --color-graph-text-strong: #e7e5e4; /* tag labels while highlighted */
   --color-graph-edge: #a8a29e;
-  --color-theme-none: #8a8580; /* unthemed and loose tags */
+  --color-theme-none: #8a8580; /* unthemed and loose tags; loose tags' labels */
   --color-theme-0: #5fb38f; /* green */
   --color-theme-1: #e07a52; /* orange */
   --color-theme-2: #9a8cf0; /* violet */
@@ -352,7 +353,7 @@
   }
   .graph-edge {
     stroke: var(--color-graph-edge);
-    stroke-opacity: 0.35;
+    stroke-opacity: 0.22;
     stroke-linecap: round;
   }
   .graph-node circle {
@@ -379,20 +380,41 @@
     stroke: var(--color-graph-text);
     stroke-width: 3;
   }
+  /* Toned down (step 23), but still the loudest text: they organise the picture. At this
+     opacity every slot colour stays 4.5:1 on graph-bg (test_web_mobile). */
   .graph-theme-label {
     fill: var(--slot-colour);
-    font: 600 15px var(--font-mono);
+    font: 500 15px var(--font-mono);
+    opacity: 0.85;
   }
-  .graph-loose {
+  /* Loose tags (no theme on purpose) fade their dot and lines; their names stay readable
+     in the muted theme-none grey rather than fading with them. */
+  .graph-node.graph-loose circle,
+  .graph-edge.graph-loose {
     opacity: 0.45;
+  }
+  .graph-node.graph-loose text {
+    fill: var(--color-theme-none);
   }
   /* graph.js: while a tag is hovered or focused, everything not touching it fades. */
   .graph-canvas[data-highlighting] :is(.graph-node, .graph-edge):not([data-lit]) {
     opacity: 0.12;
   }
+  /* ...and the tag and its neighbours brighten (step 23): names to full strength, lines
+     stronger. */
+  .graph-canvas[data-highlighting] .graph-node[data-lit] text {
+    fill: var(--color-graph-text-strong);
+  }
+  .graph-canvas[data-highlighting] .graph-edge[data-lit] {
+    stroke-opacity: 0.5;
+  }
   .graph-node,
   .graph-edge {
-    transition: opacity var(--duration-default) var(--ease-default);
+    transition: opacity var(--duration-default) var(--ease-default),
+      stroke-opacity var(--duration-default) var(--ease-default);
+  }
+  .graph-node text {
+    transition: fill var(--duration-default) var(--ease-default);
   }
   /* graph.js entrance animation (step 22). The script sets data-graph-motion on <html>
      before the first paint, and data-graph-ready on a graph once its animations hold

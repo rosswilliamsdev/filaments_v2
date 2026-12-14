@@ -238,8 +238,9 @@ Decided by the user on 2026-12-13, as the one exception to the motion rules.
 
 ### 23. The graph drifts (`graph-idle-drift`)
 Decided by the user on 2026-12-13, as a second exception to the motion rules.
-- **Idle drift** after the entrance ends or is skipped: every dot floats very slightly (at most 3 SVG units, its own 8–12s loop per axis), labels move with their dots, edges stay attached, theme labels stay still; eases in over 2s; one `requestAnimationFrame` loop in `graph.js`, paused with the tab hidden. Reduced motion: none. No JS: still
-- No server, template, CSS or edge change
+- **Idle drift** after the entrance ends or is skipped: every dot floats very slightly (at most 3 SVG units, its own 8–12s loop per axis), edges stay attached, labels stay still (moving text shimmers); eases in over 2s; one `requestAnimationFrame` loop in `graph.js`, paused with the tab hidden. Reduced motion: none. No JS: still
+- **Softer canvas** (same step, after the user's first look): tag names rest at a dimmer `graph-text` and brighten to `graph-text-strong` when highlighted; edges fainter (0.22, 0.5 when highlighted); theme names at 0.85; loose tags fade only their dot and edges, their names in `theme-none`
+- No server, template or edge change
 
 ---
 
@@ -292,5 +293,5 @@ Steps whose last checks need a person, a browser, a phone or the live server. Ti
 - [x] **Step 21, phone** (done 2026-12-13): `/` at 375px is unchanged: the feed only, no sideways scroll
 - [x] **Step 22, deploy** (done 2026-12-13): `docker compose --profile public up -d --build` (no edge change)
 - [ ] **Step 22, desktop**: load `/graph` (dots theme by theme with ripples, then edges; ends on the usual graph, no flash first); open and close a filament on `/` (plays again); rename a theme on `/graph` (no replay); click or press a key mid-animation (finishes at once; a click on a node opens it); hover during it (neighbours highlight); turn on reduced motion in the OS (300ms fade only)
-- [ ] **Step 23, desktop**: after the entrance (and after skipping it) the dots float very slightly without a jump, edges stay attached, labels follow, theme labels stay still; rename a theme on `/graph` (it keeps drifting); hover and click still work; with reduced motion on, the graph stays still
+- [ ] **Step 23, desktop**: after the entrance (and after skipping it) the dots float very slightly without a jump, edges stay attached, labels stay still; the canvas looks softer and a hovered tag's names brighten; loose tags' names are readable; rename a theme on `/graph` (it keeps drifting); hover and click still work; with reduced motion on, the graph stays still
 - [x] **Step 19, Claude** (done 2026-12-13): ask Claude to find something that's only in an uploaded document; reading the note says "Uploaded from …"

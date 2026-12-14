@@ -171,7 +171,14 @@ def test_text_contrast_is_aa(foreground, background):
 
 
 # Step 20: label text on the dark /graph canvas: tag names, and theme names in their colour.
-GRAPH_LABELS = ["graph-text", *(f"theme-{slot}" for slot in range(12))]
+# Step 23: tag names rest softer and brighten when highlighted; theme names sit at an
+# opacity, so they're checked as blended onto the canvas; loose tags' names use theme-none.
+GRAPH_LABELS = [
+    "graph-text",
+    "graph-text-strong",
+    "theme-none",
+    *(f"theme-{slot}" for slot in range(12)),
+]
 
 
 @pytest.mark.parametrize("label", GRAPH_LABELS)
@@ -179,6 +186,29 @@ def test_graph_label_contrast_is_aa(label):
     colours = tokens()
 
     assert ratio(colours[label], colours["graph-bg"]) >= 4.5
+
+
+def theme_label_opacity():
+    css = re.sub(r"/\*.*?\*/", "", SOURCE_CSS.read_text(encoding="utf-8"), flags=re.S)
+    # Every rule whose selector list ends in .graph-theme-label (the halo rule is one).
+    blocks = re.findall(r"\.graph-theme-label\s*\{([^}]*)\}", css)
+    opacity = re.compile(r"(?<![-\w])opacity:\s*([\d.]+)")
+    found = [float(m) for block in blocks for m in opacity.findall(block)]
+    return min(found, default=1.0)
+
+
+def blend(foreground, background, alpha):
+    fg, bg = (bytes.fromhex(c.lstrip("#")) for c in (foreground, background))
+    mixed = (round(alpha * f + (1 - alpha) * b) for f, b in zip(fg, bg, strict=True))
+    return "#" + "".join(f"{c:02x}" for c in mixed)
+
+
+@pytest.mark.parametrize("slot", range(12))
+def test_theme_label_contrast_at_its_opacity(slot):
+    colours = tokens()
+    shown = blend(colours[f"theme-{slot}"], colours["graph-bg"], theme_label_opacity())
+
+    assert ratio(shown, colours["graph-bg"]) >= 4.5
 
 
 def test_focus_ring_contrast():
